@@ -784,7 +784,7 @@ Format for each experiment entry (to be used once experiments begin — no entri
 | Hardware | e.g. Colab T4, local CPU |
 | Code version | Git commit hash or version tag |
 
-**Batch 1 (session 28, 2026-08-06) — 12 of 15 configs (Text baseline/GCN/GraphSAGE/Bi-GCN × PHEME/Twitter15/Twitter16), 36 individual runs, zero failures. Supersedes session 27's `twitter16__text_baseline` entries (re-run with the class-weighting fix, Stage Log session 28) and the since-deleted, pre-fix versions of the other 11 configs (also Stage Log session 28) — nothing from before the fix is reflected here.** Full per-seed entries (including complete LR-finder candidate results and exact class weights) are the actual JSON files under `experiments/logs/`; this table is a compact per-config summary (mean ± std across the 3 seeds), not a replacement for them. TGAT (Batch 2) has not been run yet.
+**All 15 configs (5 essential models × 3 active datasets — PHEME, Twitter15, Twitter16), 45 individual runs, zero permanent failures — complete as of session 29, 2026-08-06.** Batch 1 (Text baseline/GCN/GraphSAGE/Bi-GCN, session 28) supersedes session 27's `twitter16__text_baseline` entries and the since-deleted pre-fix versions of the other 11 configs (class-weighting fix, Stage Log session 28). Batch 2 (TGAT, session 29) reflects the corrected smallest-passing-LR rule (Stage Log session 29), including the re-run of `twitter16__tgat`'s originally-stale entries. Full per-seed entries (including complete LR-finder candidate results and exact class weights) are the actual JSON files under `experiments/logs/`; the tables below are compact per-config summaries (mean ± std across the 3 seeds), not a replacement for them. **Datasets are never merged**: PHEME, Twitter15, and Twitter16 each get their own independent split, training run, and set of these summary rows — the 15 configs are 15 separate (dataset, model) training/evaluation runs, compared side-by-side, per Section 3.6/3.7/6.5's non-pooling design; nothing in this pipeline ever concatenates records across datasets.
 
 | Dataset | Model | LR (chosen) | Test macro-F1 (mean ± std, n=3) | Runtime (3 seeds) |
 |---|---|---|---|---|
@@ -810,6 +810,28 @@ Format for each experiment entry (to be used once experiments begin — no entri
 - **TGAT's Twitter15/16 variance is the highest of any model** (± 0.077 and ± 0.020 respectively, vs. ≤ 0.05 typical for the static models) — plausibly related to the very conservative `lr=0.001` now selected for it (session 29's smallest-passing-LR correction), which may leave some seeds under-converged within `max_epochs=100`/`patience=10`; noted here as a candidate follow-up, not investigated further this session.
 - All 45 runs completed in well under 5 minutes combined, comfortably within a single Colab session even before any batching discipline is needed.
 - Significance testing (Section 6.6: TGAT vs. best static baseline, paired across the 3 seeds, per dataset) is implemented (`src/evaluation/significance.py`) but has not been run against these results yet — a natural next step, not undertaken this session.
+
+**Section 6.6 overfitting-evidence requirement — train/val/test reported together, never test-only.** The table above is test-only; the table below is the full per-config train/val/test breakdown (mean ± std across the 3 seeds), computed directly from the same `experiments/logs/*.json` files (each entry's `train_macro_f1`/`val_macro_f1` are already pulled from `history.best_epoch`, per `report.py`'s design — see Section 7/Stage Log session 25-26). `best_epoch`/`stopped_epoch` are the real per-seed values as written by each run, in seed order `[seed 0, seed 1, seed 2]` — **populated with real values for all 45 runs, not a schema-only placeholder.**
+
+| Dataset | Model | Train macro-F1 (mean±std) | Val macro-F1 (mean±std) | Test macro-F1 (mean±std) | best_epoch [s0, s1, s2] | stopped_epoch [s0, s1, s2] |
+|---|---|---|---|---|---|---|
+| pheme | text_baseline | 0.7789 ± 0.0735 | 0.5259 ± 0.0448 | 0.4855 ± 0.0799 | [0, 2, 5] | [10, 12, 15] |
+| pheme | gcn | 0.7309 ± 0.0085 | 0.4835 ± 0.0312 | 0.4366 ± 0.0585 | [1, 0, 7] | [11, 10, 17] |
+| pheme | graphsage | 0.7011 ± 0.0128 | 0.5166 ± 0.0829 | 0.4096 ± 0.0323 | [3, 0, 9] | [13, 10, 19] |
+| pheme | bigcn | 0.8541 ± 0.0571 | 0.5627 ± 0.0588 | 0.5598 ± 0.0186 | [5, 4, 1] | [15, 14, 11] |
+| pheme | tgat | 0.7877 ± 0.0179 | 0.5229 ± 0.0172 | 0.4330 ± 0.0137 | [2, 2, 4] | [12, 12, 14] |
+| twitter15 | text_baseline | 0.8416 ± 0.1960 | 0.7816 ± 0.0794 | 0.8256 ± 0.0500 | [9, 0, 6] | [19, 10, 16] |
+| twitter15 | gcn | 0.7996 ± 0.1777 | 0.7950 ± 0.0418 | 0.8368 ± 0.0244 | [2, 3, 0] | [12, 13, 10] |
+| twitter15 | graphsage | 0.7238 ± 0.1261 | 0.6083 ± 0.0976 | 0.8269 ± 0.0677 | [5, 2, 2] | [15, 12, 12] |
+| twitter15 | bigcn | 0.7970 ± 0.1092 | 0.7504 ± 0.0965 | 0.8838 ± 0.0172 | [1, 2, 2] | [11, 12, 12] |
+| twitter15 | tgat | 0.8109 ± 0.0321 | 0.6850 ± 0.0413 | 0.7985 ± 0.0771 | [30, 39, 34] | [40, 49, 44] |
+| twitter16 | text_baseline | 0.8216 ± 0.0350 | 0.8585 ± 0.0212 | 0.8594 ± 0.0363 | [4, 2, 1] | [14, 12, 11] |
+| twitter16 | gcn | 0.8549 ± 0.0355 | 0.8677 ± 0.0404 | 0.8753 ± 0.0382 | [11, 5, 6] | [21, 15, 16] |
+| twitter16 | graphsage | 0.8552 ± 0.0601 | 0.8640 ± 0.0278 | 0.8388 ± 0.0366 | [21, 5, 34] | [31, 15, 44] |
+| twitter16 | bigcn | 0.8911 ± 0.0971 | 0.8393 ± 0.0310 | 0.8669 ± 0.0177 | [4, 5, 2] | [14, 15, 12] |
+| twitter16 | tgat | 0.7272 ± 0.0887 | 0.7817 ± 0.0369 | 0.7146 ± 0.0202 | [23, 21, 52] | [33, 31, 62] |
+
+**Learning curves — outstanding, not yet satisfied.** Section 6.6 also requires learning curves (train+val loss and macro-F1 vs. epoch) retained per run. `trainer.py`'s `train_model()` does build a full per-epoch `TrainingHistory` (train/val loss and macro-F1 at every epoch) internally, but `runner.py`'s `write_log_entry()` only ever persists the `best_epoch`/`stopped_epoch` train/val summary values shown above — the per-epoch arrays are discarded in memory once each run finishes and were never written to `experiments/logs/`. **This means learning curves cannot be reconstructed for any of these 45 real runs as they stand; the underlying per-epoch data no longer exists.** Satisfying this requirement needs either re-running with per-epoch history persisted, or explicitly accepting `best_epoch`/`stopped_epoch` plus the train/val/test triple above as the retained overfitting evidence and formally scoping learning curves out — a decision for you, not made here.
 
 **Full history, per session, kept for traceability, not overwritten**: session 27 produced the first (`twitter16__text_baseline`-only) validation entries; session 28's Batch 1 (12 configs, Text baseline/GCN/GraphSAGE/Bi-GCN × all 3 datasets) found and fixed a missing class-weighting bug, deleting and re-running all 12 configs' original entries; session 29's Batch 2 (TGAT × all 3 datasets) found and fixed an LR-finder rule that let TGAT collapse to a constant-class predictor at `lr=0.1` on real Twitter16 data, and — caught only while assembling this final table, not during Batch 2 itself — the initial `twitter16__tgat` run (diagnosed with, before the fix landed) had been left in `experiments/logs/` uncorrected; it was deleted and re-run under the corrected rule before this table was written. The table above reflects only the final, correct state.
 

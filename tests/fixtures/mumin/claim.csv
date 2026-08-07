@@ -1,0 +1,3 @@
+id,date,label,small_train_mask,small_val_mask,small_test_mask
+323929,2021-04-01,misinformation,False,False,True
+323943,2021-04-11,misinformation,True,False,False

@@ -1,0 +1,20 @@
+pytest==8.4.2
+
+# --- src/graphs/ dependencies (added this session, Section 7.4) ---
+torch==2.8.0
+torch-geometric==2.6.1
+sentence-transformers==5.1.2
+
+# --- MuMiN-only dependencies: REMOVED FROM ACTIVE SCOPE (2026-07-08) ---
+# These were pinned solely for src/datasets/mumin_parser.py (now
+# commented out, README Stage Log). PHEME and Twitter15/16's parsers
+# use only the Python standard library. Not deleted -- uncomment
+# together with mumin_parser.py if MuMiN is re-added to active scope.
+# Note: mumin's own pin (torch<2.0.0,>=1.12.0) now conflicts with the
+# torch version above, upgraded this session for sentence-transformers/
+# torch_geometric compatibility -- resolving that conflict is required
+# before mumin_parser.py could be safely re-enabled, not just uncommented.
+# mumin==1.10.0
+# numpy==1.26.4
+# pandas==1.5.3
+# lxml_html_clean==0.4.5

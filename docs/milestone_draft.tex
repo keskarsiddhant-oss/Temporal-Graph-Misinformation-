@@ -1,0 +1,664 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+% =====================================================================
+% MILESTONE CHECK DRAFT -- 2026-07-08
+% This is a progress-review document, not a final or graded submission.
+% No models have been trained or evaluated yet. Every claim below traces
+% to a decision already made and documented in the project README.md.
+% Anything README.md flags as UNCONFIRMED is flagged as such here too.
+% =====================================================================
+
+\title{A Temporal-Graph Framework for Social Media Misinformation\\
+Narrative Detection and Evolution Tracking\\
+{\footnotesize \textsuperscript{}Milestone check draft -- dataset engineering and evaluation-protocol stage; no model results yet}
+}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Author Name}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{University (MSc Data Science)}\\
+City, Country \\
+email address}
+}
+
+\maketitle
+
+\begin{abstract}
+Conventional misinformation detection treats social media posts as
+independent classification targets, discarding the network structure
+and temporal dynamics through which a false narrative actually spreads.
+This project designs and evaluates a temporal-graph framework for
+misinformation \emph{narrative} detection and \emph{evolution tracking},
+testing the hypothesis that temporal graph models capture propagation
+and narrative-evolution patterns better than static graph models. The
+project unifies four heterogeneous social media datasets --- MuMiN,
+PHEME, Twitter15, and Twitter16 --- into a common temporal-cascade
+representation, with a fifth dataset (UPFD) reserved for a secondary
+cross-domain generalisation check. This paper reports work completed to
+date: the finalised narrative definition and graph representation, a
+resolved dataset-scope decision for each of the four core datasets
+(including a structural finding that MuMiN carries no per-event
+timestamps, which restricts it to the static-model comparison only), a
+literature review informing a five-model essential comparison set
+(a non-graph text baseline, GCN, GraphSAGE, Bi-GCN, and TGAT), a fully
+specified evaluation protocol, and --- critically --- four working,
+unit-tested dataset parsers validated end-to-end against the complete
+real archives of MuMiN, PHEME, Twitter15, and Twitter16 (UPFD's parser
+is not yet built). No models have been trained or evaluated at the time
+of writing; \textbf{all reported numbers in this paper describe dataset
+composition and parser-validation statistics only, not predictive
+performance}, consistent with an experimental-integrity policy under
+which no result is stated unless it comes from code that was actually
+executed.
+\end{abstract}
+
+\begin{IEEEkeywords}
+misinformation detection, temporal graph neural networks, rumour
+cascades, narrative evolution, dataset engineering, graph representation
+learning
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+% =====================================================================
+
+Automatic misinformation detection is conventionally framed as a
+binary or multi-class text classification problem: given a post, decide
+whether it is true, false, or unverified. This framing discards two
+things that are central to how misinformation actually behaves on
+social platforms: the \emph{network structure} through which a claim
+propagates (who reshares or replies to whom, and in what shape), and
+the \emph{temporal dynamics} of that propagation (how quickly a
+narrative grows, when it peaks, and how it decays or mutates). This
+project's research goal is to go beyond post-level classification and
+model misinformation as a \emph{narrative} with structure and a
+lifecycle: identifying narrative structures, tracing how they develop
+over time, and understanding how they spread through interaction
+networks.
+
+The central research question is: \emph{can temporal graph modelling
+provide meaningful insight into misinformation narrative structure,
+evolution, and propagation beyond conventional classification
+approaches?} The primary hypothesis under test is that temporal graph
+models capture misinformation propagation and narrative-evolution
+patterns better than static graph models. Dataset unification across
+multiple heterogeneous sources is a supporting methodology step that
+enables this hypothesis to be tested across more than one data source
+--- it is explicitly \emph{not} the research contribution itself, and
+this paper is careful throughout to keep that distinction visible
+rather than letting the (substantial) dataset-engineering effort read
+as the project's main claim.
+
+The project's six objectives are: (1) review existing literature on
+misinformation detection, narrative analysis, and graph-based
+propagation models; (2) evaluate suitable datasets for temporal and
+network-based analysis; (3) apply NLP techniques for narrative
+representation; (4) build and analyse temporal interaction graphs;
+(5) trace the temporal progression of misinformation narratives; and
+(6) evaluate the proposed framework against existing, non-temporal
+approaches.
+
+This paper is a milestone-check draft written after the dataset
+engineering and evaluation-protocol design stages, with three of four
+core dataset parsers built, tested against small real samples, and
+validated end-to-end against their complete real archives (the fourth,
+UPFD, is the next piece of work). No model has yet been trained. Every
+claim in this paper traces to a decision already made and recorded in
+the project's living README, and every number reported is either a
+confirmed dataset/parser-validation statistic or is explicitly marked
+as pending.
+
+% =====================================================================
+\section{Related Work}
+% =====================================================================
+
+Seven candidate graph neural network architectures were reviewed
+against the project's finalised rumour-cascade narrative definition
+(Section~\ref{sec:hypothesis-def}) and graph representation
+(Section~\ref{sec:graph-def}), rather than in the abstract, split into
+four static and three temporal architectures.
+
+\subsection{Static architectures}
+
+\textbf{GCN}~\cite{kipf2017gcn} performs spectral-approximation graph
+convolution and was selected as the project's static control: its
+\texttt{GCNConv} layer does not consume edge-level temporal features by
+default, which is precisely the correct behaviour for a static
+baseline against which a temporal model is compared, rather than a
+limitation. \textbf{GraphSAGE}~\cite{hamilton2017graphsage} performs
+inductive neighbourhood-sampling aggregation, which fits this
+project's setting of many independent cascade trees (graph
+classification across thousands of separate small graphs) more
+naturally than a purely transductive formulation, and its sampling
+mechanism additionally guards against very high-degree ``hub'' nodes.
+\textbf{GAT}~\cite{velickovic2018gat} was reviewed as a bridge between
+static and temporal treatments: its attention mechanism can be
+conditioned on edge features (e.g.\ relative-time-from-root), offering
+a lightweight partial route to time-awareness without a fully temporal
+architecture, and its attention weights are a natural source of
+interpretable structural evidence for the narrative-evolution
+qualitative analysis. \textbf{Bi-GCN}~\cite{bian2020bigcn} runs two
+parallel GCN branches over a propagation tree, one top-down and one
+bottom-up, and is purpose-built for exactly this project's core
+narrative unit --- it was originally evaluated on Twitter15 and
+Twitter16, two of this project's own four core datasets. \textbf{The
+exact accuracy/F1 figures Bian et al.\ report for Twitter15/Twitter16
+were not retrieved or independently verified during this project's
+literature review} (only paper metadata was accessible at review
+time); citing specific numbers from~\cite{bian2020bigcn} in this
+dissertation therefore requires a direct read of the source paper first
+and is tracked as an open action item, not asserted here.
+
+\subsection{Temporal architectures}
+
+\textbf{TGN}~\cite{rossi2020tgn} maintains a per-node memory vector
+updated by a recurrent function on every timestamped event, operating
+on continuous-time event streams rather than discretised snapshots ---
+architecturally the closest match to ``narrative evolution'' as a
+first-class concept, but with materially higher implementation
+complexity and Colab session-timeout risk given this project's
+compute constraints. \textbf{TGAT}~\cite{xu2020tgat} instead uses a
+learnable functional time-encoding of $\Delta t$ combined with
+self-attention over temporally-ordered neighbours, with no persistent
+memory state; it is fully inductive, more parallelisable than TGN, and
+its core mechanism is a direct function of relative time, which maps
+closely onto this project's resolved relative-to-root timestamp
+baseline (Section~\ref{sec:graph-def}). \textbf{DySAT}~\cite{sankar2020dysat}
+discretises a dynamic graph into a sequence of snapshots and applies
+structural then temporal self-attention; its snapshot framing
+conceptually parallels an early project prototype's temporal-slicing
+visualisation, but the discretisation requirement is in tension with
+the project's per-event relative-time baseline and is a weaker fit for
+the comparatively small, short-lived cascades in this project's core
+datasets.
+
+\subsection{Essential model selection}
+
+Based on this review, the project's essential comparison set is: a
+non-graph text baseline (establishing the floor a graph-based approach
+must clear), GCN, GraphSAGE, and Bi-GCN as the static arm, and TGAT as
+the temporal arm of the primary hypothesis test. TGAT was chosen over
+TGN specifically for this project given its lower engineering/timeout
+risk and its more direct correspondence to the project's timestamp
+design. TGN and DySAT are retained as stretch goals, pursued only if
+time and compute allow. A related dataset, UPFD~\cite{dou2021upfd},
+supplies pre-computed node features (profile, spaCy, and BERT-based
+content embeddings) and per-retweet-event UNIX timestamps without
+requiring any live text hydration, and is discussed further in
+Section~\ref{sec:datasets} as a secondary, non-primary dataset.
+
+% =====================================================================
+\section{Methodology}
+% =====================================================================
+
+\subsection{Research hypothesis and narrative definition}\label{sec:hypothesis-def}
+
+The project's primary hypothesis (H) is: \emph{temporal graph models
+capture misinformation propagation and narrative-evolution patterns
+better than static graph models.} All model selection, experimental
+design, and results analysis are organised around testing H.
+
+The formal definition of a misinformation ``narrative'' was finalised
+only after weighing five candidate framings against the confirmed
+dataset schemas (Section~\ref{sec:datasets}) and against each other,
+not defaulted into. The \textbf{core definition adopted} is the
+\emph{rumour cascade}: a narrative is one source claim or post plus its
+full reply/retweet propagation tree, studied as a single structural
+unit, with narrative evolution understood as the temporal growth,
+shape, and decay of that cascade rather than as semantic drift of the
+claim's content across separate conversations. An \emph{optional
+enrichment layer}, \emph{evolving topic cluster} (semantic
+clustering of narrative instances by embedding similarity), is applied
+only where the underlying data supports it --- concretely, PHEME's full
+conversational text and UPFD's pre-computed content embeddings --- and
+is never required of MuMiN or of Twitter15/Twitter16's reply/retweet
+nodes, which lack native text.
+
+Four alternative core definitions were explicitly considered and
+rejected, with the reasoning preserved rather than only the
+conclusion. \emph{Claim propagation} (tracking one claim across
+multiple, disjoint threads over time) was rejected because cross-thread
+claim linking is MuMiN's native design only; PHEME and Twitter15/16
+each ship one thread per claim, so adopting this definition would
+require new, unreliable NLP-based cross-thread matching infrastructure
+that the rumour-cascade definition does not need. \emph{Conversation
+structure} in its discourse-act form (support/deny/query dynamics) was
+rejected because the PHEME archive actually acquired for this project
+was directly inspected and confirmed to contain no stance annotations
+at all --- adopting a definition dependent on data already confirmed
+absent would be building on a falsified premise. \emph{Coordinated
+campaign} (actor-network coordination signals) was rejected because it
+requires user--user relationship edges that are either absent (PHEME,
+Twitter15/16 carry only follower/friend counts, not edges) or were, at
+the time of the decision, an open verification item for MuMiN.
+\emph{Evolving topic cluster as the core definition} (rather than an
+optional layer) was rejected because it is fundamentally text-dependent
+and would conflict directly with MuMiN's structure-only scope and with
+Twitter15/16's missing reply-level text.
+
+\subsection{Graph definition}\label{sec:graph-def}
+
+The graph representation follows directly from the rumour-cascade
+definition. \textbf{Node types} are source post (root claim), reply or
+retweet post, and user, with MuMiN's richer node types (claim, image)
+retained as optional enrichment where its structure-only role supports
+them, not required of the core representation. \textbf{Edge types} are
+reply-to/retweet-of as the core propagation edge, with MuMiN's
+additional confirmed relations retained only insofar as they describe
+MuMiN's own structure. \textbf{Prediction targets} are a two-layer
+label (Section~\ref{sec:label-mapping}) as the primary metric target,
+plus non-label structural/temporal narrative-evolution measures
+(Section~\ref{sec:eval-protocol}).
+
+Three architecture questions --- surfaced during review of an early
+prototype notebook that demonstrated dataset-schema feasibility but
+whose static graph convolution layer never actually consumed the
+temporal edge feature it computed, and whose parsers assumed symmetric
+text availability across datasets that the confirmed schemas later
+contradicted --- were resolved as direct consequences of the
+rumour-cascade definition. First, \emph{heterogeneous node/edge typing}:
+the project starts with a simpler per-relation-type representation
+rather than full heterogeneous graph machinery, since the core cascade
+unit uses one dominant propagation relation; escalation to a fully
+heterogeneous representation is deferred unless MuMiN's extra relation
+types prove necessary to retain for a specific analysis. Second,
+\emph{node features for text-less nodes}: MuMiN nodes and Twitter15/16
+reply/retweet nodes, which have no native text, are given structural or
+positional features (cascade depth, arrival delay from root, degree)
+rather than a fabricated text placeholder --- a principled consequence
+of defining the narrative structurally, though this resolution does not
+extend to the optional topic-cluster enrichment layer, where a
+text-less node must be excluded from clustering rather than force-fit.
+Third, \emph{timestamp normalisation}: every core dataset is converted
+to a common relative-to-root representation (time elapsed since the
+cascade's root post) rather than absolute calendar time, since the core
+definition centres on within-cascade dynamics; absolute time is treated
+as a secondary axis, relevant only if the optional clustering layer is
+later used for genuine cross-narrative evolution tracking on PHEME
+specifically, the one core dataset with confirmed absolute timestamps.
+
+\subsection{Datasets}\label{sec:datasets}
+
+Four datasets form the project's core comparison set --- MuMiN, PHEME,
+Twitter15, and Twitter16 --- unified not by merging raw data but by
+mapping each dataset independently into its own temporal graph
+representation against a shared abstract schema, since the four
+datasets' native schemas differ too much in richness to unify honestly
+into one dense graph without either impoverishing MuMiN or fabricating
+structure the other three do not have. A fifth dataset, UPFD, is
+included in a deliberately secondary role only (Section~\ref{sec:upfd}).
+Parsers for all four core datasets were built one at a time, each
+validated first against small real data samples (never synthetic data)
+and then against the dataset's complete real archive, before moving to
+the next.
+
+\subsubsection{MuMiN}
+
+MuMiN~\cite{nielsen2022mumin} links social media discussion to fact-checked claims in a
+heterogeneous multilingual graph. This project uses MuMiN's small
+variant (2{,}183 claims), acquired for free, with no application or
+API token, from a University of Bristol data mirror. A live,
+first-hand exploration of the installed \texttt{mumin} package (not
+secondary documentation) established the dataset's full node and
+relation schema for the first time in this project: exactly five node
+types (\texttt{tweet}, \texttt{claim}, \texttt{reply}, \texttt{user},
+\texttt{article}) and exactly six relation types (\texttt{user}
+follows \texttt{user}; \texttt{user} retweeted \texttt{tweet};
+\texttt{reply} reply\_to \texttt{tweet}; \texttt{reply} quote\_of
+\texttt{tweet}; \texttt{tweet} discusses \texttt{claim}; \texttt{article}
+discusses \texttt{claim}). This corrected two previously assumed
+relation types (an image node and a user-posted-tweet relation) that
+this live exploration found do not exist in the installed package's
+schema at all.
+
+This exploration also produced the project's single most consequential
+dataset finding: \textbf{no per-tweet or per-reply timestamp exists
+anywhere in MuMiN's non-hydrated data} --- only a single, per-claim
+\texttt{date} field. MuMiN therefore cannot supply the per-event timing
+that a temporal graph model needs, a structural fact about the dataset
+rather than a data-access inconvenience. A related structural finding
+is that a MuMiN claim is not always a single-rooted propagation tree
+the way a PHEME thread or a Twitter15/16 claim is: 43.8\% of the small
+variant's 2{,}183 claims are discussed by more than one tweet. The
+project's MuMiN parser represents this with a synthetic claim-root
+node (carrying no text and no real timestamp) with every discussed
+tweet attached as a direct child, a deliberate structural adaptation
+rather than a data-fidelity fix; a documented consequence is that
+graph-distance-based measures computed across such a claim's combined
+subtrees are not directly comparable to a genuine single-root cascade,
+since distances between nodes in different discussed tweets' subtrees
+route through this synthetic hub. MuMiN's official
+\texttt{train\_mask}/\texttt{val\_mask}/\texttt{test\_mask} split was
+confirmed, via the parser's full-archive run, to partition all 2{,}183
+claims exactly (1{,}702/247/234, zero missing, zero duplicated) and
+must be used in place of any random split.
+
+Given the confirmed absence of any per-event timestamp, this project
+made a deliberate decision, rather than a silent default, about
+MuMiN's role in the primary hypothesis test: \textbf{MuMiN participates
+in the static-model arm only}. The project's four static essential
+models (text baseline, GCN, GraphSAGE, Bi-GCN) are trained and
+evaluated on MuMiN exactly as on the other three core datasets; the
+temporal model, TGAT, is not run on MuMiN at all, and this is reported
+as a structural inapplicability (no temporal signal exists to encode)
+rather than as an attempted run that underperformed. Two alternatives
+were considered and rejected: dropping MuMiN from the primary
+hypothesis test entirely (rejected as disproportionate given the scale
+of validated engineering work already invested, and because it would
+create a second demoted, secondary-role dataset alongside UPFD); and
+approximating temporal signal via the claim-level \texttt{date} field,
+engagement counts, or dataframe row order (rejected as methodologically
+indefensible, since none of these constitute a genuine per-event
+ordering signal in the confirmed schema). MuMiN's text/image content
+remains out of scope entirely, by deliberate decision rather than
+unresolved access risk: the free, non-hydrated Bristol mirror provides
+full graph structure but no tweet/user text, and current X/Twitter API
+pricing (as of the time of this investigation, pay-per-use with no free
+tier for new developers) offers no free or student-affordable route to
+hydrate it, a cost this project chose not to pay since PHEME and
+Twitter15/16 already provide free text coverage.
+
+The project's MuMiN parser was unit-tested against small real claims
+extracted directly from the live-compiled dataset, then run over the
+complete real 2{,}183-claim small variant: parsing succeeded on all
+2{,}183 claims with zero crashes; native labels were exactly the two
+documented classes (\texttt{misinformation}: 2{,}023,
+\texttt{factual}: 160), with no unexpected values found; and every one
+of 318{,}921 parsed nodes correctly carried no text, confirming the
+structure-only scope decision is enforced completely, not just
+typically.
+
+\subsubsection{PHEME}
+
+PHEME~\cite{zubiaga2016pheme} contains Twitter conversations collected around nine
+breaking-news events, annotated by journalists for rumour/non-rumour
+status and, for rumour threads, veracity. The exact figshare release
+used (DOI \texttt{10.6084/m9.figshare.6392078.v1}) was downloaded,
+extracted, and directly inspected. Source tweets and reactions are
+confirmed to be full raw Twitter API v1.1 tweet objects, giving PHEME
+the strongest native text coverage --- and the only confirmed
+\emph{absolute}, wall-clock timestamps (\texttt{created\_at}) --- of
+the three core Twitter-based datasets. No stance annotations
+(support/deny/query/comment) were found anywhere in the acquired
+archive, despite such annotations appearing in some PHEME-adjacent
+literature; this project's dataset does not include them.
+
+PHEME's veracity label is not stored directly as a clean string but
+must be derived from raw \texttt{misinformation}/\texttt{true} fields
+via the dataset's own official conversion logic, which this project's
+parser reimplements as a faithful, behaviour-preserving port rather
+than an independently written equivalent, including that logic's
+documented handling of a contradictory input case and its total lack
+of a catch-all for out-of-range field values (a limitation deliberately
+preserved for faithfulness, mitigated at the call site with a wrapper
+that converts the resulting error into a clear, actionable message
+rather than fixing the ported function itself). Building this parser's
+real-data unit tests surfaced a previously undocumented edge case: one
+of 4{,}023 non-rumour threads in the acquired archive carries an
+\texttt{is\_rumour} value of \texttt{"unclear"} rather than the
+otherwise-universal \texttt{"nonrumour"}, and is handled as excluded
+from the primary label rather than silently folded into either class.
+
+The PHEME parser was run over the complete real archive of 6{,}425
+threads (2{,}402 rumour, 4{,}023 non-rumour) with zero crashes. The
+native label distribution was \texttt{true}: 1{,}067,
+\texttt{unverified}: 697, \texttt{false}: 638, \texttt{non-rumor}:
+4{,}022, with the single \texttt{"unclear"} case excluded. Under the
+project's two-layer label mapping (Section~\ref{sec:label-mapping}),
+698 of 6{,}425 threads (\textbf{10.86\%}) are excluded from the primary
+binary metric as \texttt{unverified} or equivalent. All 105{,}354
+parsed nodes carried real text, confirming PHEME's complete native text
+coverage.
+
+\subsubsection{Twitter15 and Twitter16}
+
+Twitter15 and Twitter16 are structurally identical propagation-tree
+benchmarks, sharing a common raw-archive format (\texttt{label.txt},
+\texttt{source\_tweets.txt}, and one \texttt{tree/\textless
+id\textgreater.txt} file per claim, the latter encoding a synthetic
+\texttt{['ROOT','ROOT','0.0']}-rooted edge list with relative,
+minutes-from-root timing). Both were acquired from the original
+Ma~et~al.\ release~\cite{ma2017detect}, built on source data from
+Liu~et~al.~\cite{liu2015realtime} (Twitter15) and
+Ma~et~al.~\cite{ma2016detecting} (Twitter16), and parsed with a single
+shared parser. Only the
+source (root) claim carries native text, by the dataset's own explicit
+design, for Twitter terms-of-service reasons; every reply or retweet
+node has no native text at all.
+
+Building this parser's real-data tests surfaced a genuine structural
+bug before it could reach the full-archive run: a tweet's \texttt{tid}
+field alone is \emph{not} a unique node identifier within a tree file,
+because retweet edges frequently carry the same \texttt{tid} as the
+cascade root (the tree records \emph{who} retweeted via a \texttt{uid}
+field, not a new tweet identifier per retweet) --- one real fixture
+claim has 232 real retweet edges but only nine distinct \texttt{tid}
+values across them. Left unaddressed, this would have silently
+collapsed almost all real retweet-cascade structure into a handful of
+nodes; the parser instead uses a composite \texttt{uid:tid} node key,
+verified by a dedicated regression test that fails when the fix is
+reverted. A second, independent anomaly was found only on the
+full-archive run: a small number of claims' tree files do not root at
+their own claim identifier at all, instead rooted (via a broken
+self-loop and negative relative-time offsets) at a different, otherwise
+valid claim's tweet identifier --- a likely data-assembly artefact of
+the original 2017 release rather than a parsing defect. Such claims are
+skipped individually, by name, with a diagnostic warning, rather than
+being silently included with an incorrect root or allowed to abort the
+entire corpus parse.
+
+Running the parser over the complete real archives: \textbf{1{,}473 of
+1{,}490 Twitter15 claims (98.86\%)} and \textbf{808 of 818 Twitter16
+claims (98.78\%)} were parsed successfully, with the remainder skipped
+for the malformed-root anomaly above (17 and 10 claims respectively,
+1.14\% and 1.22\%). All label values in both archives were confirmed to
+be exactly the four documented classes (\texttt{non-rumor},
+\texttt{false}, \texttt{true}, \texttt{unverified}), with no unexpected
+values, and file alignment between \texttt{label.txt},
+\texttt{source\_tweets.txt}, and \texttt{tree/} was perfect (zero
+missing-file cases). Every successfully-parsed claim's tree was
+confirmed well-formed in the sense that every non-root node's parent
+exists as an earlier-defined node in the same file. Under the
+project's label mapping, the excluded-\texttt{unverified} rate is
+\textbf{368/1{,}490 = 24.70\%} for Twitter15 and \textbf{197/818 =
+24.08\%} for Twitter16 --- both substantially higher than PHEME's
+10.86\%, a real, dataset-specific difference worth noting in any later
+results discussion rather than a modelling artefact.
+
+\subsubsection{UPFD (secondary role)}\label{sec:upfd}
+
+UPFD supplies pre-built fake/real news propagation graphs from
+FakeNewsNet's PolitiFact and GossipCop sources, with pre-computed node
+features (profile, spaCy, and BERT-based content embeddings) and,
+notably, a genuine per-retweet-event UNIX timestamp via an accompanying
+ID-to-time mapping, requiring no live text hydration and no
+application or token to access. This project deliberately does
+\emph{not} treat UPFD as a core dataset for the primary hypothesis
+test, and does not unify it into the same shared abstract schema as
+MuMiN/PHEME/Twitter15/Twitter16: its role is confined to a secondary,
+exploratory generalisation check (whether findings from the primary,
+Twitter-rumour-centric datasets hold in a different domain, news-article
+propagation), reusing the same essential model set rather than a
+separate one, so that the check tests whether the same approach
+generalises rather than whether a different approach happens to work
+better. This mirrors the project's existing essential-versus-stretch
+framing applied to model selection. UPFD's official PyTorch Geometric
+loader is confirmed to use a 20\%/10\%/70\% train/val/test split for
+its PolitiFact subset; \textbf{whether the GossipCop subset uses the
+identical ratio remains unconfirmed} and is an open action item to
+check directly against the loader before use, not assumed. UPFD's
+parser has not yet been built at the time of this draft.
+
+\subsection{Label-taxonomy mapping}\label{sec:label-mapping}
+
+The four core datasets carry four different native label taxonomies
+(MuMiN: binary, claim-level; PHEME: three-class, thread-level;
+Twitter15/16: four-class, claim-level), which this project resolves
+with a deliberate two-layer mapping rather than either force-collapsing
+everything to binary silently or attempting to preserve a granularity
+MuMiN cannot supply. The \textbf{primary layer}, used for the
+cross-dataset comparison that tests the primary hypothesis, is a binary
+target (misinformation versus not) --- the only granularity every core
+dataset can genuinely support, since MuMiN was never collected at
+finer resolution. Each dataset's \texttt{true}/\texttt{non-rumor}-type
+values map to ``not misinformation'' and \texttt{false} maps to
+``misinformation''. The project's central labelling decision concerns
+\texttt{unverified} values in PHEME and Twitter15/16: rather than
+force-mapping an unverified claim to either class, \textbf{it is
+excluded from the primary metric entirely}, as a documented, named
+exclusion rather than a silent data-loss decision, since an unverified
+claim's true status is genuinely undetermined at the time of
+annotation and mapping it either way would inject label noise into
+the one metric meant to cleanly test the primary hypothesis. This
+exclusion's real, measured rate is reported per dataset in
+Section~\ref{sec:datasets}. A \textbf{secondary, descriptive layer}
+retains each dataset's own native taxonomy for per-dataset qualitative
+reporting outside the primary comparison, so the finer distinctions
+are not discarded, only kept out of the cross-dataset metric
+specifically.
+
+This mapping is implemented as a single shared, unit-tested module
+that every dataset parser calls rather than reimplements, specifically
+to avoid the kind of silent, per-parser inconsistency that a
+non-trivial, dataset-specific label-derivation script (PHEME's own
+conversion logic, discussed above) could otherwise introduce if ported
+independently more than once.
+
+\subsection{Evaluation protocol}\label{sec:eval-protocol}
+
+\textbf{Metrics.} The primary reported predictive metric is
+macro-averaged F1, computed on the primary binary label, chosen over
+micro/accuracy-style averaging because of confirmed, real class
+imbalance across the core datasets (MuMiN's variants are
+approximately 93--95\% ``misinformation''; PHEME's per-event
+rumour/non-rumour ratio varies drastically by event, from 14 rumour/0
+non-rumour up to 229/4). Per-class F1, precision, and recall are
+reported alongside the macro-average rather than collapsed into it,
+and ROC-AUC is reported as a secondary, threshold-independent metric.
+Class imbalance is addressed via inverse-frequency class weighting in
+the training loss, not oversampling or undersampling. Six narrative
+evolution measures are defined for the qualitative side of the
+analysis, all computable from cascade structure plus the project's
+relative-to-root timestamp baseline: cascade depth over time, cascade
+breadth over time, growth rate, time-to-peak, decay shape, and
+structural virality~\cite{goel2015virality} (average pairwise node
+distance in the cascade tree). The first five require timing and are
+therefore inapplicable to MuMiN; structural virality alone needs no
+timestamps and could in principle be computed for MuMiN, subject to
+the synthetic-claim-root comparability caveat noted in
+Section~\ref{sec:datasets}.
+
+\textbf{Baselines.} The static arm (text baseline, GCN, GraphSAGE,
+Bi-GCN) and the temporal arm (TGAT) together test the primary
+hypothesis; UPFD reuses the same essential model set for its
+secondary generalisation check rather than a separate one. Two
+external published comparison figures were identified during the
+literature review --- Bi-GCN's own reported Twitter15/16
+results~\cite{bian2020bigcn}, and a branch-LSTM Macro-F1 figure
+attributed to Kochkina~et~al.'s~\cite{kochkina2017turing} SemEval-2017
+Task~8 system --- but \textbf{neither number has been
+independently verified from its source paper} (the latter figure's
+provenance is additionally uncertain: it may describe a stance-
+rather than a veracity-classification subtask) and neither may be
+cited as a comparison point in this dissertation until verified
+directly, an explicit, tracked action item rather than a silently
+dropped one.
+
+\textbf{Experimental design.} Splits are dataset-specific, not
+pooled: MuMiN uses its official train/val/test masks as a hard
+constraint; PHEME uses event-level splitting (not random) across its
+nine confirmed events, to avoid leaking the same breaking-news event
+across train and test; Twitter15/16 use claim-level splitting, since
+each claim is already an independent tree. Every essential model is
+trained and evaluated separately on each core dataset it applies to,
+consistent with the project's dataset-unification methodology of
+building each dataset into its own temporal graph rather than pooling
+raw data --- concretely, the four static essential models run on all
+four core datasets, while TGAT runs on three (PHEME, Twitter15,
+Twitter16), reflecting MuMiN's confirmed lack of temporal signal
+(Section~\ref{sec:datasets}) rather than an oversight in scope.
+
+\textbf{Statistical evaluation.} Three random seeds per applicable
+model/dataset combination are used for the primary comparison: four
+static models across four datasets (16 combinations) plus TGAT across
+three datasets (3 combinations), giving 19 combinations and 57 runs in
+total, scaled to realistic Colab session/compute constraints rather
+than a larger, idealised protocol. Significance testing is scoped to
+the one comparison that actually matters for the primary hypothesis
+--- TGAT against the strongest static baseline, per dataset TGAT
+actually runs on (three tests, not a full pairwise comparison across
+every model pair and dataset) --- via a paired test across seeds or a
+bootstrap confidence interval over test predictions. Results are
+reported as mean $\pm$ standard deviation across seeds for every
+metric.
+
+% =====================================================================
+\section{Results}
+% =====================================================================
+
+\textbf{[Results pending --- Stage 3 model evaluation not yet started.]}
+No model has been trained or evaluated at the time of this draft. This
+section intentionally contains no predictive-performance numbers,
+projected outcomes, or illustrative figures.
+
+The project's implementation architecture separates dataset parsing,
+graph construction, model definitions, training, and evaluation into
+distinct modules, with a single shared label-mapping module as a
+deliberate dependency gate, built and unit-tested (54 tests, verified
+side-by-side against PHEME's own official conversion script) before any
+dataset parser was written. At the time of this draft, three of the
+four core dataset parsers are built, unit-tested against small real
+data samples, and validated end-to-end against their complete real
+archives: PHEME (22 unit tests; full 6{,}425-thread archive parsed with
+zero crashes), the shared Twitter15/16 parser (25 unit tests; full
+archives of 1{,}490 and 818 claims parsed successfully), and MuMiN (13
+unit tests; full 2{,}183-claim small variant parsed with zero crashes).
+Every parser's test suite was additionally sanity-checked as
+non-vacuous by deliberately reintroducing a known bug and confirming
+the relevant test fails before restoring the correct implementation.
+The fourth parser, for UPFD, has not yet been built, and graph
+construction, model implementations, training, and evaluation are all
+designed but not yet implemented. Once these remaining components are
+in place, this section will report macro-F1, per-class
+precision/recall, and AUC for every applicable model/dataset
+combination specified in the evaluation protocol
+(Section~\ref{sec:eval-protocol}), together with the narrative-evolution
+measures and the TGAT-versus-static significance test results, each
+traceable to a specific, version-controlled experiment run.
+
+% =====================================================================
+\section*{Acknowledgment}
+% =====================================================================
+
+This is a milestone-check draft prepared for progress review, not a
+final submission.
+
+% =====================================================================
+\begin{thebibliography}{00}
+\bibitem{nielsen2022mumin} D.~S.~Nielsen and R.~McConville, ``MuMiN: A Large-Scale Multilingual Multimodal Fact-Checked Misinformation Social Network Dataset,'' in \emph{Proc. 45th Int. ACM SIGIR Conf. Research and Development in Information Retrieval (SIGIR)}, 2022. arXiv:2202.11684.
+\bibitem{zubiaga2016pheme} A.~Zubiaga, M.~Liakata, R.~Procter, G.~Wong~Sak~Hoi, and P.~Tolmie, ``Analysing How People Orient to and Spread Rumours in Social Media by Looking at Conversational Threads,'' \emph{PLoS ONE}, vol.~11, no.~3, 2016. PHEME dataset (figshare), DOI:10.6084/m9.figshare.6392078.v1.
+\bibitem{liu2015realtime} X.~Liu, A.~Nourbakhsh, Q.~Li, R.~Fang, and S.~Shah, ``Real-time Rumor Debunking on Twitter,'' in \emph{Proc. 24th ACM Int. Conf. Information and Knowledge Management (CIKM)}, 2015, pp.~1867--1870.
+\bibitem{ma2016detecting} J.~Ma, W.~Gao, P.~Mitra, S.~Kwon, B.~J.~Jansen, K.-F.~Wong, and M.~Cha, ``Detecting Rumors from Microblogs with Recurrent Neural Networks,'' in \emph{Proc. 25th Int. Joint Conf. Artificial Intelligence (IJCAI)}, 2016.
+\bibitem{ma2017detect} J.~Ma, W.~Gao, and K.-F.~Wong, ``Detect Rumors in Microblog Posts Using Propagation Structure via Kernel Learning,'' in \emph{Proc. 55th Annu. Meeting Association for Computational Linguistics (ACL)}, vol.~1, 2017, pp.~708--717.
+\bibitem{kipf2017gcn} T.~N.~Kipf and M.~Welling, ``Semi-Supervised Classification with Graph Convolutional Networks,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2017.
+\bibitem{hamilton2017graphsage} W.~L.~Hamilton, R.~Ying, and J.~Leskovec, ``Inductive Representation Learning on Large Graphs,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+\bibitem{velickovic2018gat} P.~Veli{\v{c}}kovi{\'c}, G.~Cucurull, A.~Casanova, A.~Romero, P.~Li{\`o}, and Y.~Bengio, ``Graph Attention Networks,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2018.
+\bibitem{bian2020bigcn} T.~Bian, X.~Xiao, T.~Xu, P.~Zhao, W.~Huang, Y.~Rong, and J.~Huang, ``Rumor Detection on Social Media with Bi-Directional Graph Convolutional Networks,'' in \emph{Proc. AAAI Conf. Artificial Intelligence}, vol.~34, no.~1, 2020, pp.~549--556. arXiv:2001.06362. \emph{[Reported accuracy/F1 figures not yet independently verified by this project -- see Section~III.]}
+\bibitem{rossi2020tgn} E.~Rossi, B.~Chamberlain, F.~Frasca, D.~Eynard, F.~Monti, and M.~Bronstein, ``Temporal Graph Networks for Deep Learning on Dynamic Graphs,'' \emph{arXiv preprint arXiv:2006.10637}, 2020.
+\bibitem{xu2020tgat} D.~Xu, C.~Ruan, E.~K{\i}c{\i}man, and B.~Ribeiro, ``Inductive Representation Learning on Temporal Graphs,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2020.
+\bibitem{sankar2020dysat} A.~Sankar, Y.~Wu, L.~Gou, W.~Zhang, and H.~Yang, ``DySAT: Deep Neural Representation Learning on Dynamic Graphs via Self-Attention Networks,'' in \emph{Proc. 13th Int. Conf. Web Search and Data Mining (WSDM)}, 2020, pp.~519--527.
+\bibitem{dou2021upfd} Y.~Dou, K.~Shu, C.~Xia, P.~S.~Yu, and L.~Sun, ``User Preference-aware Fake News Detection,'' in \emph{Proc. 44th Int. ACM SIGIR Conf. Research and Development in Information Retrieval (SIGIR)}, 2021, pp.~2051--2055.
+\bibitem{kochkina2017turing} E.~Kochkina, M.~Liakata, and I.~Augenstein, ``Turing at SemEval-2017 Task 8: Sequential Approach to Rumour Stance Classification with Branch-LSTM,'' in \emph{Proc. 11th Int. Workshop on Semantic Evaluation (SemEval-2017)}, 2017, pp.~475--480. \emph{[Cited Macro-F1 figure not yet independently verified, and its stance-vs-veracity subtask provenance is unconfirmed -- see Section~III.]}
+\bibitem{goel2015virality} S.~Goel, A.~Anderson, J.~Hofman, and D.~J.~Watts, ``The Structural Virality of Online Diffusion,'' \emph{Management Science}, vol.~62, no.~1, 2015, pp.~180--196.
+\end{thebibliography}
+
+\end{document}

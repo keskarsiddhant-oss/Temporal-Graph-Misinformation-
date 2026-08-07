@@ -1,0 +1,63 @@
+{
+  "experiment_id": "pheme__graphsage__seed2",
+  "dataset": "pheme",
+  "model": "graphsage",
+  "parameters": {
+    "lr": 0.1,
+    "lr_finder_per_lr_results": {
+      "0.1": {
+        "initial_loss": 0.6879931092262268,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.01": {
+        "initial_loss": 0.6879931092262268,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.001": {
+        "initial_loss": 0.6879931092262268,
+        "final_loss": 0.0003236841585021466,
+        "finite": true,
+        "passed": true
+      }
+    },
+    "regularization": {
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "class_weights": [
+      0.5686274766921997,
+      4.142857074737549
+    ],
+    "max_epochs": 100,
+    "patience": 10,
+    "batch_size": 32
+  },
+  "random_seed": 2,
+  "metrics": {
+    "train_macro_f1": 0.7138334339836216,
+    "val_macro_f1": 0.4701592962034685,
+    "test_macro_f1": 0.38799424857545733,
+    "test_per_class_f1": {
+      "0": 0.5546605293440736,
+      "1": 0.22132796780684105
+    },
+    "test_per_class_precision": {
+      "0": 0.7724358974358975,
+      "1": 0.14824797843665768
+    },
+    "test_per_class_recall": {
+      "0": 0.4326750448833034,
+      "1": 0.4365079365079365
+    },
+    "test_auc": 0.42224502009062154
+  },
+  "stopped_epoch": 19,
+  "best_epoch": 9,
+  "runtime_seconds": 3.2423431249999908,
+  "hardware": "CPU",
+  "code_version": "df3977c584285ffec02b7b95331fd073e1b841c9"
+}

@@ -28,32 +28,36 @@
       "dropout": 0.5,
       "weight_decay": 0.0001
     },
+    "class_weights": [
+      0.75,
+      1.5
+    ],
     "max_epochs": 100,
     "patience": 10,
     "batch_size": 32
   },
   "random_seed": 1,
   "metrics": {
-    "train_macro_f1": 0.8021978021978022,
+    "train_macro_f1": 0.8204145671785898,
     "val_macro_f1": 0.8725490196078431,
-    "test_macro_f1": 0.8770726129216695,
+    "test_macro_f1": 0.8464285714285715,
     "test_per_class_f1": {
-      "0": 0.9056603773584906,
-      "1": 0.8484848484848485
+      "0": 0.8928571428571429,
+      "1": 0.8
     },
     "test_per_class_precision": {
-      "0": 0.96,
-      "1": 0.7777777777777778
+      "0": 0.8928571428571429,
+      "1": 0.8
     },
     "test_per_class_recall": {
-      "0": 0.8571428571428571,
-      "1": 0.9333333333333333
+      "0": 0.8928571428571429,
+      "1": 0.8
     },
-    "test_auc": 0.9285714285714286
+    "test_auc": 0.9523809523809524
   },
   "stopped_epoch": 12,
   "best_epoch": 2,
-  "runtime_seconds": 0.1490207090000002,
+  "runtime_seconds": 0.1507052089999945,
   "hardware": "CPU",
-  "code_version": "3efb83fb1e735884aea90eb3259c75bbe08d30a7"
+  "code_version": "df3977c584285ffec02b7b95331fd073e1b841c9"
 }

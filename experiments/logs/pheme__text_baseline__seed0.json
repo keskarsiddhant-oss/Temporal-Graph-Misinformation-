@@ -1,0 +1,63 @@
+{
+  "experiment_id": "pheme__text_baseline__seed0",
+  "dataset": "pheme",
+  "model": "text_baseline",
+  "parameters": {
+    "lr": 0.1,
+    "lr_finder_per_lr_results": {
+      "0.1": {
+        "initial_loss": 0.6375974416732788,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.01": {
+        "initial_loss": 0.6375974416732788,
+        "final_loss": 7.4505797087454084e-09,
+        "finite": true,
+        "passed": true
+      },
+      "0.001": {
+        "initial_loss": 0.6375974416732788,
+        "final_loss": 0.00637706508859992,
+        "finite": true,
+        "passed": true
+      }
+    },
+    "regularization": {
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "class_weights": [
+      0.5686274766921997,
+      4.142857074737549
+    ],
+    "max_epochs": 100,
+    "patience": 10,
+    "batch_size": 32
+  },
+  "random_seed": 0,
+  "metrics": {
+    "train_macro_f1": 0.6997987668135623,
+    "val_macro_f1": 0.5285123766236091,
+    "test_macro_f1": 0.39474277499871646,
+    "test_per_class_f1": {
+      "0": 0.5152625152625152,
+      "1": 0.2742230347349177
+    },
+    "test_per_class_precision": {
+      "0": 0.8053435114503816,
+      "1": 0.17814726840855108
+    },
+    "test_per_class_recall": {
+      "0": 0.37881508078994613,
+      "1": 0.5952380952380952
+    },
+    "test_auc": 0.5089054173434784
+  },
+  "stopped_epoch": 10,
+  "best_epoch": 0,
+  "runtime_seconds": 0.7881162500000016,
+  "hardware": "CPU",
+  "code_version": "df3977c584285ffec02b7b95331fd073e1b841c9"
+}

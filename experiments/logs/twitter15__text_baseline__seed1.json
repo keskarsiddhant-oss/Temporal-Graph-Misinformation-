@@ -1,0 +1,63 @@
+{
+  "experiment_id": "twitter15__text_baseline__seed1",
+  "dataset": "twitter15",
+  "model": "text_baseline",
+  "parameters": {
+    "lr": 0.1,
+    "lr_finder_per_lr_results": {
+      "0.1": {
+        "initial_loss": 0.6679013967514038,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.01": {
+        "initial_loss": 0.6679013967514038,
+        "final_loss": 1.5608682588208467e-05,
+        "finite": true,
+        "passed": true
+      },
+      "0.001": {
+        "initial_loss": 0.6679013967514038,
+        "final_loss": 0.03697635978460312,
+        "finite": true,
+        "passed": true
+      }
+    },
+    "regularization": {
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "class_weights": [
+      0.7120000123977661,
+      1.6792452335357666
+    ],
+    "max_epochs": 100,
+    "patience": 10,
+    "batch_size": 32
+  },
+  "random_seed": 1,
+  "metrics": {
+    "train_macro_f1": 0.615410184815849,
+    "val_macro_f1": 0.6916666666666667,
+    "test_macro_f1": 0.7871517027863777,
+    "test_per_class_f1": {
+      "0": 0.868421052631579,
+      "1": 0.7058823529411765
+    },
+    "test_per_class_precision": {
+      "0": 0.7857142857142857,
+      "1": 0.9230769230769231
+    },
+    "test_per_class_recall": {
+      "0": 0.9705882352941176,
+      "1": 0.5714285714285714
+    },
+    "test_auc": 0.9173669467787114
+  },
+  "stopped_epoch": 10,
+  "best_epoch": 0,
+  "runtime_seconds": 0.2168110839999997,
+  "hardware": "CPU",
+  "code_version": "df3977c584285ffec02b7b95331fd073e1b841c9"
+}

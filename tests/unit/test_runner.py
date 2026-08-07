@@ -128,6 +128,53 @@ def tmp_logs_root(tmp_path, monkeypatch):
     return logs_root
 
 
+class _FakeGraphWithLabel:
+    """A minimal stand-in for a PyG Data object -- compute_class_weights
+    only ever reads `.y`, so nothing else needs to be real here."""
+
+    def __init__(self, label: int):
+        self.y = torch.tensor([label])
+
+
+class TestComputeClassWeights:
+    """Session 28 correction: inverse-frequency class weighting
+    (README Section 6.3) was missing from runner.py entirely -- caught
+    from real PHEME results (majority-class-only macro-F1 matched
+    actual scores almost exactly). Verified here by hand, same
+    discipline as metrics.py's hand-calculated macro-F1 test, not
+    trusted from the formula's implementation alone.
+
+    8 examples: 6 of class 0, 2 of class 1 (matches PHEME's real,
+    confirmed severe imbalance in kind, just smaller numbers).
+    Balanced formula: weight_c = N / (num_classes * count_c).
+      weight_0 = 8 / (2 * 6) = 8/12 = 0.6667
+      weight_1 = 8 / (2 * 2) = 8/4  = 2.0
+    """
+
+    def test_matches_hand_calculated_inverse_frequency_weights(self):
+        train_data = [_FakeGraphWithLabel(0)] * 6 + [_FakeGraphWithLabel(1)] * 2
+        weights = runner.compute_class_weights(train_data)
+        assert weights[0].item() == pytest.approx(2 / 3, abs=1e-6)
+        assert weights[1].item() == pytest.approx(2.0, abs=1e-6)
+
+    def test_balanced_classes_give_equal_weights(self):
+        train_data = [_FakeGraphWithLabel(0)] * 5 + [_FakeGraphWithLabel(1)] * 5
+        weights = runner.compute_class_weights(train_data)
+        assert weights[0].item() == pytest.approx(1.0)
+        assert weights[1].item() == pytest.approx(1.0)
+
+    def test_matches_real_pheme_train_split_imbalance(self):
+        """Direct confirmation against the real numbers that surfaced
+        this bug: PHEME's actual train split (n=4200, class0=3768,
+        class1=432)."""
+        train_data = [_FakeGraphWithLabel(0)] * 3768 + [_FakeGraphWithLabel(1)] * 432
+        weights = runner.compute_class_weights(train_data)
+        assert weights[0].item() == pytest.approx(4200 / (2 * 3768), abs=1e-6)
+        assert weights[1].item() == pytest.approx(4200 / (2 * 432), abs=1e-6)
+        # The minority class (1) must be weighted meaningfully higher.
+        assert weights[1].item() > 8 * weights[0].item()
+
+
 class TestModelRegistryResolution:
     """(a): config resolution must instantiate the EXACT expected
     class, not just something shape-compatible -- GCN and GraphSAGE

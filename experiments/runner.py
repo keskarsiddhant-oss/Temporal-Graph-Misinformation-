@@ -25,6 +25,22 @@ just convention:
   retrains inside evaluation -- `trainer.py`/`evaluation/` already
   enforce this on their own side; this module just calls each in the
   right order.
+
+**Correction (session 28, 2026-08-06): inverse-frequency class weighting
+(Section 6.3/7.2) was missing from this file until now.** `trainer.py`
+was built correctly, accepting a `class_weights` argument from its very
+first version -- but the `experiments/runner.py` design review (session
+27) never once mentioned computing or threading class weights through;
+it wasn't dropped during implementation, it was never in the plan that
+was reviewed. That's a planning gap, not an implementation slip: the
+capability existed and was never wired up because nothing in the
+reviewed design called for wiring it up. Discovered from real results,
+not by re-reading the plan: PHEME's real class imbalance (confirmed,
+89.7%/10.3% in the actual train split) combined with uniform
+(`weight=None`) loss produced Text baseline/GCN/GraphSAGE macro-F1
+scores (~0.42-0.45) matching a hand-calculated always-predict-majority-
+class baseline (0.4475) almost exactly -- direct quantitative evidence
+of the gap, not a guess. `compute_class_weights()` below closes it.
 """
 
 from __future__ import annotations
@@ -173,6 +189,25 @@ def build_graphs(dataset: str, records: list) -> tuple[list, list]:
     return data_list, flagged
 
 
+def compute_class_weights(train_data: list) -> torch.Tensor:
+    """Inverse-frequency class weights (README Section 6.3), computed
+    from the TRAIN split's own label distribution ONLY -- never val or
+    test, which must stay untouched by anything that shapes training.
+
+    Uses the standard "balanced" formula (matches scikit-learn's
+    `class_weight='balanced'`): `weight_c = N / (num_classes * count_c)`.
+    Computed once per config from the same `train_data` actually used
+    for training, so it can never silently drift from what a given run
+    actually trained on.
+    """
+    labels = [int(d.y.item()) for d in train_data]
+    num_classes = 2
+    total = len(labels)
+    counts = [labels.count(c) for c in range(num_classes)]
+    weights = [total / (num_classes * max(count, 1)) for count in counts]
+    return torch.tensor(weights, dtype=torch.float)
+
+
 # ---------------------------------------------------------------------
 # Per-run log entries -- the single source of truth for resumability
 # ---------------------------------------------------------------------
@@ -189,7 +224,9 @@ def is_already_completed(dataset: str, model: str, seed: int) -> bool:
     return log_path_for(dataset, model, seed).exists()
 
 
-def write_log_entry(dataset, model, seed, report, lr_result, config, runtime_seconds, hardware) -> None:
+def write_log_entry(
+    dataset, model, seed, report, lr_result, config, runtime_seconds, hardware, class_weights
+) -> None:
     entry = {
         "experiment_id": f"{dataset}__{model}__seed{seed}",
         "dataset": dataset,
@@ -198,6 +235,7 @@ def write_log_entry(dataset, model, seed, report, lr_result, config, runtime_sec
             "lr": lr_result.chosen_lr,
             "lr_finder_per_lr_results": lr_result.per_lr_results,
             "regularization": config["regularization"],
+            "class_weights": class_weights,
             "max_epochs": config.get("max_epochs", 100),
             "patience": config.get("patience", 10),
             "batch_size": config.get("batch_size", 32),
@@ -264,6 +302,13 @@ def run_config(config: dict) -> None:
         f"test={len(test_data)} (+{len(test_flagged)} flagged)"
     )
 
+    # Inverse-frequency class weights (README Section 6.3), computed
+    # ONCE per config from the TRAIN split only -- see
+    # compute_class_weights()'s docstring, and this module's own
+    # docstring for why this was missing until session 28.
+    class_weights = compute_class_weights(train_data)
+    print(f"[{dataset}/{model_name}] class weights (class0, class1): {class_weights.tolist()}")
+
     # LR found ONCE per (dataset, model) config, reused across every seed below.
     lr_cfg = config.get("lr_finder", {})
     probe_batch = Batch.from_data_list(train_data[: min(32, len(train_data))])
@@ -299,6 +344,7 @@ def run_config(config: dict) -> None:
                 weight_decay=reg["weight_decay"],
                 batch_size=config.get("batch_size", 32),
                 max_epochs=config.get("max_epochs", 100),
+                class_weights=class_weights,
                 early_stopping=EarlyStopping(patience=config.get("patience", 10)),
                 seed=seed,
             )
@@ -314,7 +360,10 @@ def run_config(config: dict) -> None:
 
             report = build_run_report(dataset, model_name, seed, history, test_metrics)
             runtime = time.perf_counter() - t0
-            write_log_entry(dataset, model_name, seed, report, lr_result, config, runtime, hardware)
+            write_log_entry(
+                dataset, model_name, seed, report, lr_result, config, runtime, hardware,
+                class_weights=class_weights.tolist(),
+            )
             print(
                 f"DONE: {dataset}/{model_name}/seed={seed} in {runtime:.1f}s, "
                 f"test_macro_f1={report.test_macro_f1:.4f}"

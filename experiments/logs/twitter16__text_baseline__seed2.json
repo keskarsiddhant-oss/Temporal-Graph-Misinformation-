@@ -28,32 +28,36 @@
       "dropout": 0.5,
       "weight_decay": 0.0001
     },
+    "class_weights": [
+      0.75,
+      1.5
+    ],
     "max_epochs": 100,
     "patience": 10,
     "batch_size": 32
   },
   "random_seed": 2,
   "metrics": {
-    "train_macro_f1": 0.7920224289537403,
-    "val_macro_f1": 0.8531665994352562,
-    "test_macro_f1": 0.873900293255132,
+    "train_macro_f1": 0.7871699400278543,
+    "val_macro_f1": 0.8341307814992025,
+    "test_macro_f1": 0.8313725490196079,
     "test_per_class_f1": {
-      "0": 0.9090909090909091,
-      "1": 0.8387096774193549
+      "0": 0.8627450980392157,
+      "1": 0.8
     },
     "test_per_class_precision": {
-      "0": 0.9259259259259259,
-      "1": 0.8125
+      "0": 0.9565217391304348,
+      "1": 0.7
     },
     "test_per_class_recall": {
-      "0": 0.8928571428571429,
-      "1": 0.8666666666666667
+      "0": 0.7857142857142857,
+      "1": 0.9333333333333333
     },
-    "test_auc": 0.9619047619047619
+    "test_auc": 0.9547619047619048
   },
   "stopped_epoch": 11,
   "best_epoch": 1,
-  "runtime_seconds": 0.14398791600000038,
+  "runtime_seconds": 0.14098137500002395,
   "hardware": "CPU",
-  "code_version": "3efb83fb1e735884aea90eb3259c75bbe08d30a7"
+  "code_version": "df3977c584285ffec02b7b95331fd073e1b841c9"
 }

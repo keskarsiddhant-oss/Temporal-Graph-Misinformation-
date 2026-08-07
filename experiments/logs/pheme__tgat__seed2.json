@@ -1,0 +1,63 @@
+{
+  "experiment_id": "pheme__tgat__seed2",
+  "dataset": "pheme",
+  "model": "tgat",
+  "parameters": {
+    "lr": 0.001,
+    "lr_finder_per_lr_results": {
+      "0.1": {
+        "initial_loss": 0.8533197045326233,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.01": {
+        "initial_loss": 0.8533197045326233,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.001": {
+        "initial_loss": 0.8533197045326233,
+        "final_loss": 0.0004586583818309009,
+        "finite": true,
+        "passed": true
+      }
+    },
+    "regularization": {
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "class_weights": [
+      0.5686274766921997,
+      4.142857074737549
+    ],
+    "max_epochs": 100,
+    "patience": 10,
+    "batch_size": 32
+  },
+  "random_seed": 2,
+  "metrics": {
+    "train_macro_f1": 0.808338707139397,
+    "val_macro_f1": 0.5032085904172541,
+    "test_macro_f1": 0.44735597271324,
+    "test_per_class_f1": {
+      "0": 0.7556390977443609,
+      "1": 0.1390728476821192
+    },
+    "test_per_class_precision": {
+      "0": 0.7928994082840237,
+      "1": 0.11931818181818182
+    },
+    "test_per_class_recall": {
+      "0": 0.7217235188509874,
+      "1": 0.16666666666666666
+    },
+    "test_auc": 0.4446439257929383
+  },
+  "stopped_epoch": 14,
+  "best_epoch": 4,
+  "runtime_seconds": 5.688352541999997,
+  "hardware": "CPU",
+  "code_version": "cd5106e9b8e4eb06c9e993f28d811df6beece624"
+}

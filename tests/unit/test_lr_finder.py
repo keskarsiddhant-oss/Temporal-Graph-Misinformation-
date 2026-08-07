@@ -95,11 +95,20 @@ def _real_batch() -> Batch:
 
 
 class TestFindLearningRate:
-    def test_text_baseline_picks_the_largest_working_lr(self):
+    def test_text_baseline_picks_the_smallest_passing_lr(self):
+        """Session 29 correction: this used to assert the LARGEST
+        passing LR is chosen. Real TGAT/Twitter16 results showed that
+        rule was unsafe (lr=0.1 passed this probe but caused real
+        training to collapse) -- find_learning_rate now prefers the
+        SMALLEST passing candidate. For the Text baseline, all three
+        candidates pass this probe, so 0.001 (the smallest) is now
+        correctly chosen, not 0.1."""
         batch = _real_batch()
         result = find_learning_rate(TextBaselineModel, batch, seed=0)
-        assert result.chosen_lr == 0.1  # confirmed working directly, session 20
+        assert result.chosen_lr == 0.001
         assert result.per_lr_results[0.1]["passed"] is True
+        assert result.per_lr_results[0.01]["passed"] is True
+        assert result.per_lr_results[0.001]["passed"] is True
 
     def test_graphsage_lr_sensitivity_is_input_dependent_not_fixed(self):
         """This test's history is itself informative, recorded here
@@ -116,10 +125,18 @@ class TestFindLearningRate:
         LR sensitivity is evidently input-dependent, which is precisely
         why this project verifies it automatically against real batches
         for each of the 15 (model, dataset) combinations, rather than
-        hardcoding a value learned from one earlier session's fixture."""
+        hardcoding a value learned from one earlier session's fixture.
+
+        Session 29: with the smallest-passing-LR rule now in place (see
+        TestFindLearningRate.test_text_baseline_picks_the_smallest_passing_lr),
+        the chosen LR is 0.001 (all three candidates pass for GraphSAGE
+        on this batch), not 0.1 -- the point this test demonstrates (0.1
+        genuinely converges, not just "passes" trivially) still holds
+        and is asserted directly below, independent of which one
+        find_learning_rate ends up selecting."""
         batch = _real_batch()
         result = find_learning_rate(GraphSAGEModel, batch, seed=0)
-        assert result.chosen_lr == 0.1
+        assert result.chosen_lr == 0.001
         assert result.per_lr_results[0.1]["passed"] is True
 
     def test_raises_when_no_candidate_passes(self):

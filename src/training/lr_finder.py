@@ -72,15 +72,30 @@ def find_learning_rate(
         test, not a full training set).
 
     Returns the LARGEST candidate LR that passes, checked largest-first
-    (a larger LR that works is preferred -- faster convergence in real
-    training, all else equal). Raises `RuntimeError` (never silently
-    falls back to an arbitrary default) if no candidate passes -- that
-    combination needs manual investigation before real runs, exactly as
-    session 22's GraphSAGE finding needed manual investigation rather
-    than being silently absorbed.
+    (the SMALLEST passing candidate is preferred -- see the correction
+    note below). Raises `RuntimeError` (never silently falls back to an
+    arbitrary default) if no candidate passes -- that combination needs
+    manual investigation before real runs, exactly as session 22's
+    GraphSAGE finding needed manual investigation rather than being
+    silently absorbed.
+
+    **Correction (session 29, 2026-08-06): this used to prefer the
+    LARGEST passing candidate ("faster convergence, all else equal").**
+    Real Batch 2 results (TGAT on Twitter16) showed "all else equal" was
+    false: `lr=0.1` cleared this function's probe (a trivial overfit of
+    a 32-example batch over 100 steps -- a real signal that gradients
+    flow, but a weak one for whether an LR is *stable* over many real
+    epochs of batched training) while causing TGAT's real full training
+    run to collapse into predicting a single constant class
+    (`val_macro_f1=0.409`); `lr=0.01`, also passing, gave genuine
+    learning (`val_macro_f1=0.849`, confirmed directly, not estimated).
+    The smallest passing candidate is the strictly safer choice among
+    options that all clear the probe: the only cost of a smaller LR is
+    somewhat slower convergence, which `EarlyStopping`/`max_epochs`
+    already absorb, while a larger one carries a real, now-demonstrated
+    collapse risk for at least one of the five essential architectures.
     """
     per_lr_results: dict[float, dict] = {}
-    chosen: float | None = None
 
     for lr in sorted(candidate_lrs, reverse=True):
         torch.manual_seed(seed)
@@ -107,8 +122,9 @@ def find_learning_rate(
             "finite": finite,
             "passed": passed,
         }
-        if passed and chosen is None:
-            chosen = lr
+
+    passing_lrs = [lr for lr, r in per_lr_results.items() if r["passed"]]
+    chosen = min(passing_lrs) if passing_lrs else None
 
     if chosen is None:
         raise RuntimeError(

@@ -1,0 +1,25 @@
+{
+  "dataset": "pheme",
+  "model": "gcn",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "regularization": {
+    "dropout": 0.3,
+    "weight_decay": 1e-05
+  },
+  "lr_finder": {
+    "candidate_lrs": [
+      0.1,
+      0.01,
+      0.001
+    ],
+    "num_steps": 100,
+    "pass_threshold": 0.7
+  },
+  "max_epochs": 100,
+  "patience": 10,
+  "batch_size": 32
+}

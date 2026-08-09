@@ -306,102 +306,15 @@ specifically, the one core dataset with confirmed absolute timestamps.
 \textbf{The project's active dataset scope for model evaluation is
 three datasets --- PHEME, Twitter15, and Twitter16 --- unified not by
 merging raw data but by mapping each dataset independently into its own
-temporal graph representation against a shared abstract schema.} Two
-further datasets, MuMiN and UPFD, were investigated during dataset
-engineering and are documented below for completeness and methodological
-transparency, but both were subsequently removed from the active scope
-before any model was trained (Sections~\ref{sec:mumin-scope}
-and~\ref{sec:upfd}) and are not used in any of this paper's reported
-results. Parsers for the three active datasets (plus MuMiN, before its
-removal) were built one at a time, each validated first against small
-real data samples (never synthetic data) and then against the dataset's
-complete real archive, before moving to the next.
-
-\subsubsection{MuMiN}
-
-MuMiN~\cite{nielsen2022mumin} links social media discussion to fact-checked claims in a
-heterogeneous multilingual graph. This project uses MuMiN's small
-variant (2{,}183 claims), acquired for free, with no application or
-API token, from a University of Bristol data mirror. A live,
-first-hand exploration of the installed \texttt{mumin} package (not
-secondary documentation) established the dataset's full node and
-relation schema for the first time in this project: exactly five node
-types (\texttt{tweet}, \texttt{claim}, \texttt{reply}, \texttt{user},
-\texttt{article}) and exactly six relation types (\texttt{user}
-follows \texttt{user}; \texttt{user} retweeted \texttt{tweet};
-\texttt{reply} reply\_to \texttt{tweet}; \texttt{reply} quote\_of
-\texttt{tweet}; \texttt{tweet} discusses \texttt{claim}; \texttt{article}
-discusses \texttt{claim}). This corrected two previously assumed
-relation types (an image node and a user-posted-tweet relation) that
-this live exploration found do not exist in the installed package's
-schema at all.
-
-This exploration also produced the project's single most consequential
-dataset finding: \textbf{no per-tweet or per-reply timestamp exists
-anywhere in MuMiN's non-hydrated data} --- only a single, per-claim
-\texttt{date} field. MuMiN therefore cannot supply the per-event timing
-that a temporal graph model needs, a structural fact about the dataset
-rather than a data-access inconvenience. A related structural finding
-is that a MuMiN claim is not always a single-rooted propagation tree
-the way a PHEME thread or a Twitter15/16 claim is: 43.8\% of the small
-variant's 2{,}183 claims are discussed by more than one tweet. The
-project's MuMiN parser represents this with a synthetic claim-root
-node (carrying no text and no real timestamp) with every discussed
-tweet attached as a direct child, a deliberate structural adaptation
-rather than a data-fidelity fix; a documented consequence is that
-graph-distance-based measures computed across such a claim's combined
-subtrees are not directly comparable to a genuine single-root cascade,
-since distances between nodes in different discussed tweets' subtrees
-route through this synthetic hub. MuMiN's official
-\texttt{train\_mask}/\texttt{val\_mask}/\texttt{test\_mask} split was
-confirmed, via the parser's full-archive run, to partition all 2{,}183
-claims exactly (1{,}702/247/234, zero missing, zero duplicated) and
-must be used in place of any random split.
-
-Given the confirmed absence of any per-event timestamp, this project
-made a deliberate decision, rather than a silent default, about
-MuMiN's role in the primary hypothesis test: \textbf{MuMiN participates
-in the static-model arm only}.\label{sec:mumin-scope} The project's four static essential
-models (text baseline, GCN, GraphSAGE, Bi-GCN) are trained and
-evaluated on MuMiN exactly as on the other three core datasets; the
-temporal model, TGAT, is not run on MuMiN at all, and this is reported
-as a structural inapplicability (no temporal signal exists to encode)
-rather than as an attempted run that underperformed. Two alternatives
-were considered and rejected: dropping MuMiN from the primary
-hypothesis test entirely (rejected as disproportionate given the scale
-of validated engineering work already invested, and because it would
-create a second demoted, secondary-role dataset alongside UPFD); and
-approximating temporal signal via the claim-level \texttt{date} field,
-engagement counts, or dataframe row order (rejected as methodologically
-indefensible, since none of these constitute a genuine per-event
-ordering signal in the confirmed schema). MuMiN's text/image content
-remains out of scope entirely, by deliberate decision rather than
-unresolved access risk: the free, non-hydrated Bristol mirror provides
-full graph structure but no tweet/user text, and current X/Twitter API
-pricing (as of the time of this investigation, pay-per-use with no free
-tier for new developers) offers no free or student-affordable route to
-hydrate it, a cost this project chose not to pay since PHEME and
-Twitter15/16 already provide free text coverage.
-
-The project's MuMiN parser was unit-tested against small real claims
-extracted directly from the live-compiled dataset, then run over the
-complete real 2{,}183-claim small variant: parsing succeeded on all
-2{,}183 claims with zero crashes; native labels were exactly the two
-documented classes (\texttt{misinformation}: 2{,}023,
-\texttt{factual}: 160), with no unexpected values found; and every one
-of 318{,}921 parsed nodes correctly carried no text, confirming the
-structure-only scope decision is enforced completely, not just
-typically.
-
-\textbf{Superseding correction: MuMiN was subsequently removed from the
-project's active scope entirely}, rather than retained in the
-static-arm-only role described above. The static-arm-only plan was the
-project's decision at the time this section was first written; it was
-not what was ultimately implemented. MuMiN's parser and its unit tests
-remain in the codebase, commented out rather than deleted, and the
-validation results above stand as real, completed work --- but no
-model in this paper's results (Section~\ref{sec:results-primary}) is
-trained or evaluated on MuMiN.
+temporal graph representation against a shared abstract schema.} MuMiN~\cite{nielsen2022mumin}
+was also investigated as a candidate dataset but excluded prior to
+experimentation due to the absence of free per-event timestamp data, a
+decision made in consultation with the project supervisor. UPFD~\cite{dou2021upfd}
+was similarly investigated as a candidate secondary, cross-domain
+dataset but was dropped before any parser was built. Parsers for the
+three active datasets were built one at a time, each validated first
+against small real data samples (never synthetic data) and then
+against the dataset's complete real archive, before moving to the next.
 
 \subsubsection{PHEME}
 
@@ -543,28 +456,6 @@ Section~\ref{sec:datasets}). \emph{Excluded}: removed as
 during graph construction for referential-integrity gaps. \emph{Buildable}:
 final graph count each model is trained and evaluated on.}
 \end{table}
-
-\subsubsection{UPFD (investigated, not used)}\label{sec:upfd}
-
-UPFD supplies pre-built fake/real news propagation graphs from
-FakeNewsNet's PolitiFact and GossipCop sources, with pre-computed node
-features (profile, spaCy, and BERT-based content embeddings) and,
-notably, a genuine per-retweet-event UNIX timestamp via an accompanying
-ID-to-time mapping, requiring no live text hydration and no
-application or token to access. UPFD was investigated as a candidate
-secondary, exploratory generalisation check (whether findings from the
-primary, Twitter-rumour-centric datasets hold in a different domain,
-news-article propagation), reusing the same essential model set rather
-than a separate one, so that any such check would test whether the same
-approach generalises rather than whether a different approach happens
-to work better. UPFD's official PyTorch Geometric loader was confirmed
-to use a 20\%/10\%/70\% train/val/test split for its PolitiFact subset;
-whether the GossipCop subset uses the identical ratio was never
-resolved. \textbf{UPFD's parser was never built, and UPFD was
-subsequently dropped from the project's scope entirely, before any
-model was trained}; it is not used in any of this paper's reported
-results, and is documented here only as a record of the dataset
-engineering investigation performed.
 
 \subsection{Label-taxonomy mapping}\label{sec:label-mapping}
 

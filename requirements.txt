@@ -5,6 +5,9 @@ torch==2.8.0
 torch-geometric==2.6.1
 sentence-transformers==5.1.2
 
+# --- experiments/run_learning_curves.py dependency (session 29, Section 6.6) ---
+matplotlib==3.9.4
+
 # --- MuMiN-only dependencies: REMOVED FROM ACTIVE SCOPE (2026-07-08) ---
 # These were pinned solely for src/datasets/mumin_parser.py (now
 # commented out, README Stage Log). PHEME and Twitter15/16's parsers

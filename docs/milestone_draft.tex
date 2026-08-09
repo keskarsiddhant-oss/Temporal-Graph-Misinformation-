@@ -39,32 +39,28 @@ and temporal dynamics through which a false narrative actually spreads.
 This project designs and evaluates a temporal-graph framework for
 misinformation \emph{narrative} detection and \emph{evolution tracking},
 testing the hypothesis that temporal graph models capture propagation
-and narrative-evolution patterns better than static graph models. The
-project unifies four heterogeneous social media datasets --- MuMiN,
-PHEME, Twitter15, and Twitter16 --- into a common temporal-cascade
-representation, with a fifth dataset (UPFD) reserved for a secondary
-cross-domain generalisation check. This paper reports work completed to
-date: the finalised narrative definition and graph representation, a
-resolved dataset-scope decision for each of the four core datasets
-(including a structural finding that MuMiN carries no per-event
-timestamps, which restricts it to the static-model comparison only), a
-literature review informing a five-model essential comparison set
-(a non-graph text baseline, GCN, GraphSAGE, Bi-GCN, and TGAT), a fully
-specified evaluation protocol, and --- critically --- four working,
-unit-tested dataset parsers validated end-to-end against the complete
-real archives of MuMiN, PHEME, Twitter15, and Twitter16 (UPFD's parser
-is not yet built). \textbf{This draft is now updated with real,
-completed evaluation results.} Across the three datasets actually used
-for the primary hypothesis test --- PHEME, Twitter15, and Twitter16
-(45 total training/evaluation runs: 5 models $\times$ 3 datasets
-$\times$ 3 seeds) --- Bi-GCN is the strongest model on all three
-datasets, outperforming TGAT by a statistically significant margin on
-PHEME and Twitter16 (paired $t$-test, $p<0.05$) but not on Twitter15
-($p=0.18$). \emph{The project's active dataset scope was narrowed to
-these three datasets after the four-dataset framing above was first
-written; see the flagged inconsistency accompanying this draft.} All
-reported numbers trace to real, executed training and evaluation runs,
-never to a projected or approximate figure, consistent with an
+and narrative-evolution patterns better than static graph models. Four
+social media datasets were investigated during dataset engineering ---
+MuMiN, PHEME, Twitter15, and Twitter16, plus UPFD as a candidate
+secondary, cross-domain check --- but the project's \textbf{active
+dataset scope for model evaluation is PHEME, Twitter15, and Twitter16
+only}: MuMiN was removed after a structural finding that it carries no
+per-event timestamp, so no temporal model can run on it, and UPFD was
+never implemented and was dropped before any model was trained. This
+paper reports work completed to date: the finalised narrative
+definition and graph representation, a literature review informing a
+five-model essential comparison set (a non-graph text baseline, GCN,
+GraphSAGE, Bi-GCN, and TGAT), a fully specified evaluation protocol,
+three working, unit-tested dataset parsers validated end-to-end against
+the complete real archives of the three active datasets (MuMiN's parser
+was also built and validated before its removal from active scope; see
+Section~\ref{sec:datasets}), and \textbf{real, completed evaluation
+results}: 45 real training/evaluation runs (5 models $\times$ 3 datasets
+$\times$ 3 seeds). Bi-GCN is the strongest model on all three datasets,
+outperforming TGAT by a statistically significant margin on PHEME and
+Twitter16 (paired $t$-test, $p<0.05$) but not on Twitter15 ($p=0.18$).
+All reported numbers trace to real, executed training and evaluation
+runs, never to a projected or approximate figure, consistent with an
 experimental-integrity policy under which no result is stated unless it
 comes from code that was actually executed.
 \end{abstract}
@@ -115,15 +111,24 @@ representation; (4) build and analyse temporal interaction graphs;
 (6) evaluate the proposed framework against existing, non-temporal
 approaches.
 
-This paper is a milestone-check draft written after the dataset
-engineering and evaluation-protocol design stages, with three of four
-core dataset parsers built, tested against small real samples, and
-validated end-to-end against their complete real archives (the fourth,
-UPFD, is the next piece of work). No model has yet been trained. Every
-claim in this paper traces to a decision already made and recorded in
-the project's living README, and every number reported is either a
-confirmed dataset/parser-validation statistic or is explicitly marked
-as pending.
+This paper began as a milestone-check draft written after the dataset
+engineering and evaluation-protocol design stages, and is now updated
+with completed model evaluation results. Two datasets investigated
+during dataset engineering, MuMiN and UPFD, were subsequently removed
+from the project's active scope before any model was trained --- MuMiN
+for its confirmed lack of any per-event timestamp, and UPFD because it
+was never a primary dataset and its parser was never built
+(Section~\ref{sec:datasets}); this scope-narrowing is stated explicitly
+here rather than left for the reader to infer from an inconsistency
+between sections written before and after it. The project's
+\textbf{active dataset scope is PHEME, Twitter15, and Twitter16}, all
+three with parsers built, tested against small real samples, and
+validated end-to-end against their complete real archives, and all
+three now carrying real, completed model evaluation results
+(Section~\ref{sec:results-primary}). Every claim in this paper traces
+to a decision already made and recorded in the project's living README,
+and every reported number traces to real, executed code --- either a
+confirmed dataset/parser-validation statistic or a real experiment log.
 
 % =====================================================================
 \section{Related Work}
@@ -158,7 +163,7 @@ qualitative analysis. \textbf{Bi-GCN}~\cite{bian2020bigcn} runs two
 parallel GCN branches over a propagation tree, one top-down and one
 bottom-up, and is purpose-built for exactly this project's core
 narrative unit --- it was originally evaluated on Twitter15 and
-Twitter16, two of this project's own four core datasets. \textbf{The
+Twitter16, two of this project's three active core datasets. \textbf{The
 exact accuracy/F1 figures Bian et al.\ report for Twitter15/Twitter16
 were not retrieved or independently verified during this project's
 literature review} (only paper metadata was accessible at review
@@ -201,8 +206,10 @@ design. TGN and DySAT are retained as stretch goals, pursued only if
 time and compute allow. A related dataset, UPFD~\cite{dou2021upfd},
 supplies pre-computed node features (profile, spaCy, and BERT-based
 content embeddings) and per-retweet-event UNIX timestamps without
-requiring any live text hydration, and is discussed further in
-Section~\ref{sec:datasets} as a secondary, non-primary dataset.
+requiring any live text hydration, and was considered as a candidate
+secondary, cross-domain generalisation check; it was subsequently
+dropped from the project's scope before any parser was built, and is
+not used in this paper's reported results (Section~\ref{sec:datasets}).
 
 % =====================================================================
 \section{Methodology}
@@ -296,18 +303,19 @@ specifically, the one core dataset with confirmed absolute timestamps.
 
 \subsection{Datasets}\label{sec:datasets}
 
-Four datasets form the project's core comparison set --- MuMiN, PHEME,
-Twitter15, and Twitter16 --- unified not by merging raw data but by
-mapping each dataset independently into its own temporal graph
-representation against a shared abstract schema, since the four
-datasets' native schemas differ too much in richness to unify honestly
-into one dense graph without either impoverishing MuMiN or fabricating
-structure the other three do not have. A fifth dataset, UPFD, is
-included in a deliberately secondary role only (Section~\ref{sec:upfd}).
-Parsers for all four core datasets were built one at a time, each
-validated first against small real data samples (never synthetic data)
-and then against the dataset's complete real archive, before moving to
-the next.
+\textbf{The project's active dataset scope for model evaluation is
+three datasets --- PHEME, Twitter15, and Twitter16 --- unified not by
+merging raw data but by mapping each dataset independently into its own
+temporal graph representation against a shared abstract schema.} Two
+further datasets, MuMiN and UPFD, were investigated during dataset
+engineering and are documented below for completeness and methodological
+transparency, but both were subsequently removed from the active scope
+before any model was trained (Sections~\ref{sec:mumin-scope}
+and~\ref{sec:upfd}) and are not used in any of this paper's reported
+results. Parsers for the three active datasets (plus MuMiN, before its
+removal) were built one at a time, each validated first against small
+real data samples (never synthetic data) and then against the dataset's
+complete real archive, before moving to the next.
 
 \subsubsection{MuMiN}
 
@@ -353,7 +361,7 @@ must be used in place of any random split.
 Given the confirmed absence of any per-event timestamp, this project
 made a deliberate decision, rather than a silent default, about
 MuMiN's role in the primary hypothesis test: \textbf{MuMiN participates
-in the static-model arm only}. The project's four static essential
+in the static-model arm only}.\label{sec:mumin-scope} The project's four static essential
 models (text baseline, GCN, GraphSAGE, Bi-GCN) are trained and
 evaluated on MuMiN exactly as on the other three core datasets; the
 temporal model, TGAT, is not run on MuMiN at all, and this is reported
@@ -384,6 +392,16 @@ documented classes (\texttt{misinformation}: 2{,}023,
 of 318{,}921 parsed nodes correctly carried no text, confirming the
 structure-only scope decision is enforced completely, not just
 typically.
+
+\textbf{Superseding correction: MuMiN was subsequently removed from the
+project's active scope entirely}, rather than retained in the
+static-arm-only role described above. The static-arm-only plan was the
+project's decision at the time this section was first written; it was
+not what was ultimately implemented. MuMiN's parser and its unit tests
+remain in the codebase, commented out rather than deleted, and the
+validation results above stand as real, completed work --- but no
+model in this paper's results (Section~\ref{sec:results-primary}) is
+trained or evaluated on MuMiN.
 
 \subsubsection{PHEME}
 
@@ -526,42 +544,41 @@ during graph construction for referential-integrity gaps. \emph{Buildable}:
 final graph count each model is trained and evaluated on.}
 \end{table}
 
-\subsubsection{UPFD (secondary role)}\label{sec:upfd}
+\subsubsection{UPFD (investigated, not used)}\label{sec:upfd}
 
 UPFD supplies pre-built fake/real news propagation graphs from
 FakeNewsNet's PolitiFact and GossipCop sources, with pre-computed node
 features (profile, spaCy, and BERT-based content embeddings) and,
 notably, a genuine per-retweet-event UNIX timestamp via an accompanying
 ID-to-time mapping, requiring no live text hydration and no
-application or token to access. This project deliberately does
-\emph{not} treat UPFD as a core dataset for the primary hypothesis
-test, and does not unify it into the same shared abstract schema as
-MuMiN/PHEME/Twitter15/Twitter16: its role is confined to a secondary,
-exploratory generalisation check (whether findings from the primary,
-Twitter-rumour-centric datasets hold in a different domain, news-article
-propagation), reusing the same essential model set rather than a
-separate one, so that the check tests whether the same approach
-generalises rather than whether a different approach happens to work
-better. This mirrors the project's existing essential-versus-stretch
-framing applied to model selection. UPFD's official PyTorch Geometric
-loader is confirmed to use a 20\%/10\%/70\% train/val/test split for
-its PolitiFact subset; \textbf{whether the GossipCop subset uses the
-identical ratio remains unconfirmed} and is an open action item to
-check directly against the loader before use, not assumed. UPFD's
-parser has not yet been built at the time of this draft.
+application or token to access. UPFD was investigated as a candidate
+secondary, exploratory generalisation check (whether findings from the
+primary, Twitter-rumour-centric datasets hold in a different domain,
+news-article propagation), reusing the same essential model set rather
+than a separate one, so that any such check would test whether the same
+approach generalises rather than whether a different approach happens
+to work better. UPFD's official PyTorch Geometric loader was confirmed
+to use a 20\%/10\%/70\% train/val/test split for its PolitiFact subset;
+whether the GossipCop subset uses the identical ratio was never
+resolved. \textbf{UPFD's parser was never built, and UPFD was
+subsequently dropped from the project's scope entirely, before any
+model was trained}; it is not used in any of this paper's reported
+results, and is documented here only as a record of the dataset
+engineering investigation performed.
 
 \subsection{Label-taxonomy mapping}\label{sec:label-mapping}
 
-The four core datasets carry four different native label taxonomies
-(MuMiN: binary, claim-level; PHEME: three-class, thread-level;
-Twitter15/16: four-class, claim-level), which this project resolves
-with a deliberate two-layer mapping rather than either force-collapsing
-everything to binary silently or attempting to preserve a granularity
-MuMiN cannot supply. The \textbf{primary layer}, used for the
-cross-dataset comparison that tests the primary hypothesis, is a binary
-target (misinformation versus not) --- the only granularity every core
-dataset can genuinely support, since MuMiN was never collected at
-finer resolution. Each dataset's \texttt{true}/\texttt{non-rumor}-type
+The datasets investigated carry different native label taxonomies
+(MuMiN, prior to its removal from active scope: binary, claim-level;
+PHEME: three-class, thread-level; Twitter15/16: four-class,
+claim-level), which this project resolves with a deliberate two-layer
+mapping rather than either force-collapsing everything to binary
+silently or attempting to preserve a granularity MuMiN could not
+supply. The \textbf{primary layer}, used for the cross-dataset
+comparison that tests the primary hypothesis, is a binary target
+(misinformation versus not) --- the only granularity every dataset
+under consideration could genuinely support, since MuMiN was never
+collected at finer resolution. Each dataset's \texttt{true}/\texttt{non-rumor}-type
 values map to ``not misinformation'' and \texttt{false} maps to
 ``misinformation''. The project's central labelling decision concerns
 \texttt{unverified} values in PHEME and Twitter15/16: rather than
@@ -609,65 +626,58 @@ significance testing, and never retrains a model to compute a number.
 \textbf{Metrics.} The primary reported predictive metric is
 macro-averaged F1, computed on the primary binary label, chosen over
 micro/accuracy-style averaging because of confirmed, real class
-imbalance across the core datasets (MuMiN's variants are
-approximately 93--95\% ``misinformation''; PHEME's per-event
-rumour/non-rumour ratio varies drastically by event, from 14 rumour/0
-non-rumour up to 229/4). Per-class F1, precision, and recall are
-reported alongside the macro-average rather than collapsed into it,
-and ROC-AUC is reported as a secondary, threshold-independent metric.
-Class imbalance is addressed via inverse-frequency class weighting in
-the training loss, not oversampling or undersampling. Six narrative
-evolution measures are defined for the qualitative side of the
-analysis, all computable from cascade structure plus the project's
-relative-to-root timestamp baseline: cascade depth over time, cascade
-breadth over time, growth rate, time-to-peak, decay shape, and
-structural virality~\cite{goel2015virality} (average pairwise node
-distance in the cascade tree). The first five require timing and are
-therefore inapplicable to MuMiN; structural virality alone needs no
-timestamps and could in principle be computed for MuMiN, subject to
-the synthetic-claim-root comparability caveat noted in
-Section~\ref{sec:datasets}.
+imbalance in the active datasets (PHEME's per-event rumour/non-rumour
+ratio varies drastically by event, from 14 rumour/0 non-rumour up to
+229/4; a similar concern motivated the same choice during MuMiN's
+investigation, before its removal from active scope, where its
+variants were approximately 93--95\% ``misinformation''). Per-class F1,
+precision, and recall are reported alongside the macro-average rather
+than collapsed into it, and ROC-AUC is reported as a secondary,
+threshold-independent metric. Class imbalance is addressed via
+inverse-frequency class weighting in the training loss, not
+oversampling or undersampling. Six narrative evolution measures are
+defined for the qualitative side of the analysis, all computable from
+cascade structure plus the project's relative-to-root timestamp
+baseline: cascade depth over time, cascade breadth over time, growth
+rate, time-to-peak, decay shape, and structural
+virality~\cite{goel2015virality} (average pairwise node distance in the
+cascade tree). All are computable on the three active datasets.
 
 \textbf{Baselines.} The static arm (text baseline, GCN, GraphSAGE,
 Bi-GCN) and the temporal arm (TGAT) together test the primary
-hypothesis; UPFD reuses the same essential model set for its
-secondary generalisation check rather than a separate one. Two
-external published comparison figures were identified during the
-literature review --- Bi-GCN's own reported Twitter15/16
-results~\cite{bian2020bigcn}, and a branch-LSTM Macro-F1 figure
-attributed to Kochkina~et~al.'s~\cite{kochkina2017turing} SemEval-2017
-Task~8 system --- but \textbf{neither number has been
-independently verified from its source paper} (the latter figure's
-provenance is additionally uncertain: it may describe a stance-
-rather than a veracity-classification subtask) and neither may be
-cited as a comparison point in this dissertation until verified
-directly, an explicit, tracked action item rather than a silently
-dropped one.
+hypothesis on the three active datasets. Two external published
+comparison figures were identified during the literature review ---
+Bi-GCN's own reported Twitter15/16 results~\cite{bian2020bigcn}, and a
+branch-LSTM Macro-F1 figure attributed to
+Kochkina~et~al.'s~\cite{kochkina2017turing} SemEval-2017 Task~8 system
+--- but \textbf{neither number has been independently verified from
+its source paper} (the latter figure's provenance is additionally
+uncertain: it may describe a stance- rather than a
+veracity-classification subtask) and neither may be cited as a
+comparison point in this dissertation until verified directly, an
+explicit, tracked action item rather than a silently dropped one.
 
-\textbf{Experimental design.} Splits are dataset-specific, not
-pooled: MuMiN uses its official train/val/test masks as a hard
-constraint; PHEME uses event-level splitting (not random) across its
-nine confirmed events, to avoid leaking the same breaking-news event
-across train and test; Twitter15/16 use claim-level splitting, since
-each claim is already an independent tree. Every essential model is
-trained and evaluated separately on each core dataset it applies to,
+\textbf{Experimental design.} Splits are dataset-specific, not pooled:
+PHEME uses event-level splitting (not random) across its nine
+confirmed events, to avoid leaking the same breaking-news event across
+train and test; Twitter15/16 use claim-level splitting, since each
+claim is already an independent tree. Every essential model is trained
+and evaluated separately on each of the three active datasets,
 consistent with the project's dataset-unification methodology of
 building each dataset into its own temporal graph rather than pooling
-raw data --- concretely, the four static essential models run on all
-four core datasets, while TGAT runs on three (PHEME, Twitter15,
-Twitter16), reflecting MuMiN's confirmed lack of temporal signal
-(Section~\ref{sec:datasets}) rather than an oversight in scope.
+raw data --- concretely, all five essential models run on all three
+active datasets (PHEME, Twitter15, Twitter16); no dataset in the active
+scope lacks the temporal signal TGAT requires.
 
-\textbf{Statistical evaluation.} Three random seeds per applicable
-model/dataset combination are used for the primary comparison: four
-static models across four datasets (16 combinations) plus TGAT across
-three datasets (3 combinations), giving 19 combinations and 57 runs in
-total, scaled to realistic Colab session/compute constraints rather
-than a larger, idealised protocol. Significance testing is scoped to
-the one comparison that actually matters for the primary hypothesis
---- TGAT against the strongest static baseline, per dataset TGAT
-actually runs on (three tests, not a full pairwise comparison across
-every model pair and dataset) --- via a paired test across seeds or a
+\textbf{Statistical evaluation.} Three random seeds per model/dataset
+combination are used for the primary comparison: 5 essential models
+across 3 active datasets, giving 15 combinations and 45 runs in total,
+scaled to realistic Colab session/compute constraints rather than a
+larger, idealised protocol. Significance testing is scoped to the one
+comparison that actually matters for the primary hypothesis --- TGAT
+against the strongest static baseline, per dataset (three tests, not a
+full pairwise comparison across every model pair and dataset) --- via a
+paired test across seeds or a
 bootstrap confidence interval over test predictions. Results are
 reported as mean $\pm$ standard deviation across seeds for every
 metric.

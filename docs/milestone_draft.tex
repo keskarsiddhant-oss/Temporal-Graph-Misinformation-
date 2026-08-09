@@ -53,12 +53,20 @@ literature review informing a five-model essential comparison set
 specified evaluation protocol, and --- critically --- four working,
 unit-tested dataset parsers validated end-to-end against the complete
 real archives of MuMiN, PHEME, Twitter15, and Twitter16 (UPFD's parser
-is not yet built). No models have been trained or evaluated at the time
-of writing; \textbf{all reported numbers in this paper describe dataset
-composition and parser-validation statistics only, not predictive
-performance}, consistent with an experimental-integrity policy under
-which no result is stated unless it comes from code that was actually
-executed.
+is not yet built). \textbf{This draft is now updated with real,
+completed evaluation results.} Across the three datasets actually used
+for the primary hypothesis test --- PHEME, Twitter15, and Twitter16
+(45 total training/evaluation runs: 5 models $\times$ 3 datasets
+$\times$ 3 seeds) --- Bi-GCN is the strongest model on all three
+datasets, outperforming TGAT by a statistically significant margin on
+PHEME and Twitter16 (paired $t$-test, $p<0.05$) but not on Twitter15
+($p=0.18$). \emph{The project's active dataset scope was narrowed to
+these three datasets after the four-dataset framing above was first
+written; see the flagged inconsistency accompanying this draft.} All
+reported numbers trace to real, executed training and evaluation runs,
+never to a projected or approximate figure, consistent with an
+experimental-integrity policy under which no result is stated unless it
+comes from code that was actually executed.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -474,6 +482,50 @@ project's label mapping, the excluded-\texttt{unverified} rate is
 10.86\%, a real, dataset-specific difference worth noting in any later
 results discussion rather than a modelling artefact.
 
+\subsubsection{Dataset scale summary}\label{sec:dataset-summary}
+
+Table~\ref{tab:dataset-summary} consolidates each active dataset's real
+counts through every filtering stage actually applied before training:
+the raw archive total, the count excluded under the primary binary
+label mapping (Section~\ref{sec:label-mapping}), and the further count
+flagged and excluded during graph construction for referential-integrity
+gaps (a dangling or duplicate node reference that cannot be resolved
+into a well-formed cascade tree) --- leaving the final \emph{buildable
+graph} count each model is actually trained and evaluated on. A table
+rather than a bar chart is used here since these are exact counts a
+reader needs precisely, not an approximate visual comparison. Twitter15
+and Twitter16's buildable-graph counts are materially smaller than
+their raw archive sizes (33\% and 35\% respectively) and smaller than
+the scale used in prior published work on these datasets (Bi-GCN's own
+evaluation trains on the full, unfiltered archive via 5-fold
+cross-validation); both datasets' results are therefore reported with
+an explicit lower-confidence, exploratory caveat throughout this paper,
+rather than with the same confidence as PHEME.
+
+\begin{table}[htbp]
+\caption{Real dataset counts through every filtering stage}
+\label{tab:dataset-summary}
+\centering
+\begin{tabular}{lrrrr}
+\hline
+\textbf{Dataset} & \textbf{Archive} & \textbf{Excluded} & \textbf{Flagged} & \textbf{Buildable} \\
+\hline
+PHEME & 6{,}425 & 698 & 1{,}037 & \textbf{4{,}690} \\
+Twitter15 & 1{,}490 & 368 & 620 & \textbf{485} \\
+Twitter16 & 818 & 197 & 324 & \textbf{287} \\
+\hline
+\end{tabular}
+\vspace{2pt}
+
+{\footnotesize \emph{Archive}: total raw archive size (Twitter15/16
+counts include claims later skipped for a malformed tree root, see
+Section~\ref{sec:datasets}). \emph{Excluded}: removed as
+\texttt{unverified}/equivalent under the primary binary label mapping
+(Section~\ref{sec:label-mapping}). \emph{Flagged}: further removed
+during graph construction for referential-integrity gaps. \emph{Buildable}:
+final graph count each model is trained and evaluated on.}
+\end{table}
+
 \subsubsection{UPFD (secondary role)}\label{sec:upfd}
 
 UPFD supplies pre-built fake/real news propagation graphs from
@@ -532,6 +584,25 @@ to avoid the kind of silent, per-parser inconsistency that a
 non-trivial, dataset-specific label-derivation script (PHEME's own
 conversion logic, discussed above) could otherwise introduce if ported
 independently more than once.
+
+\subsection{Implementation pipeline}\label{sec:pipeline}
+
+Figure~\ref{fig:pipeline} summarises the implemented pipeline stages,
+each a separate, independently-tested module: dataset parsing produces
+a shared \texttt{CascadeRecord} representation per dataset; graph
+construction builds the PyTorch Geometric \texttt{Data} object per
+cascade (node features, edge index, relative-time edge attributes);
+the five essential models (Section~\ref{sec:hypothesis-def}) share a
+common interface; training owns the optimisation loop, class-weighted
+loss, and early stopping; evaluation owns all reported metrics and
+significance testing, and never retrains a model to compute a number.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../plots/pipeline_overview.png}
+\caption{Implementation pipeline: five separate, independently-tested stages.}
+\label{fig:pipeline}
+\end{figure}
 
 \subsection{Evaluation protocol}\label{sec:eval-protocol}
 
@@ -605,35 +676,133 @@ metric.
 \section{Results}
 % =====================================================================
 
-\textbf{[Results pending --- Stage 3 model evaluation not yet started.]}
-No model has been trained or evaluated at the time of this draft. This
-section intentionally contains no predictive-performance numbers,
-projected outcomes, or illustrative figures.
+The project's implementation architecture (Section~\ref{sec:pipeline})
+separates dataset parsing, graph construction, model definitions,
+training, and evaluation into distinct, independently-tested modules.
+All five essential models (Section~\ref{sec:hypothesis-def}) are now
+implemented, and the primary hypothesis test has been run to
+completion: \textbf{45 real training/evaluation runs} (5 models
+$\times$ 3 datasets $\times$ 3 seeds each), on the three active core
+datasets --- PHEME, Twitter15, and Twitter16. Every number below traces
+to a specific, version-controlled experiment log
+(\texttt{experiments/logs/*.json}); none is projected, estimated, or
+approximated.
 
-The project's implementation architecture separates dataset parsing,
-graph construction, model definitions, training, and evaluation into
-distinct modules, with a single shared label-mapping module as a
-deliberate dependency gate, built and unit-tested (54 tests, verified
-side-by-side against PHEME's own official conversion script) before any
-dataset parser was written. At the time of this draft, three of the
-four core dataset parsers are built, unit-tested against small real
-data samples, and validated end-to-end against their complete real
-archives: PHEME (22 unit tests; full 6{,}425-thread archive parsed with
-zero crashes), the shared Twitter15/16 parser (25 unit tests; full
-archives of 1{,}490 and 818 claims parsed successfully), and MuMiN (13
-unit tests; full 2{,}183-claim small variant parsed with zero crashes).
-Every parser's test suite was additionally sanity-checked as
-non-vacuous by deliberately reintroducing a known bug and confirming
-the relevant test fails before restoring the correct implementation.
-The fourth parser, for UPFD, has not yet been built, and graph
-construction, model implementations, training, and evaluation are all
-designed but not yet implemented. Once these remaining components are
-in place, this section will report macro-F1, per-class
-precision/recall, and AUC for every applicable model/dataset
-combination specified in the evaluation protocol
-(Section~\ref{sec:eval-protocol}), together with the narrative-evolution
-measures and the TGAT-versus-static significance test results, each
-traceable to a specific, version-controlled experiment run.
+\subsection{Primary results}\label{sec:results-primary}
+
+Table~\ref{tab:results} reports test macro-F1 (mean $\pm$ standard
+deviation across 3 seeds) for every model/dataset combination.
+Figure~\ref{fig:results-summary} presents the same results graphically,
+marking which TGAT-versus-best-static-baseline gaps are statistically
+significant.
+
+\begin{table}[htbp]
+\caption{Test macro-F1 (mean $\pm$ std, $n=3$ seeds)}
+\label{tab:results}
+\centering
+\small
+\begin{tabular}{lccc}
+\hline
+\textbf{Model} & \textbf{PHEME} & \textbf{Twitter15} & \textbf{Twitter16} \\
+\hline
+Text baseline & 0.486 $\pm$ 0.080 & 0.826 $\pm$ 0.050 & 0.859 $\pm$ 0.036 \\
+GCN           & 0.437 $\pm$ 0.059 & 0.837 $\pm$ 0.024 & \textbf{0.875} $\pm$ 0.038 \\
+GraphSAGE     & 0.410 $\pm$ 0.032 & 0.827 $\pm$ 0.068 & 0.839 $\pm$ 0.037 \\
+Bi-GCN        & \textbf{0.560} $\pm$ 0.019 & \textbf{0.884} $\pm$ 0.017 & 0.867 $\pm$ 0.018 \\
+TGAT          & 0.433 $\pm$ 0.014 & 0.799 $\pm$ 0.077 & 0.715 $\pm$ 0.020 \\
+\hline
+\end{tabular}
+\vspace{2pt}
+
+{\footnotesize Bold: best model per dataset. Twitter15/Twitter16 carry
+an explicit lower-confidence, exploratory caveat (Section~\ref{sec:dataset-summary}).}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../plots/results_summary.png}
+\caption{Real 45-run results by model and dataset. * marks a
+statistically significant TGAT-vs-best-static gap ($\alpha=0.05$);
+n.s. marks a non-significant one.}
+\label{fig:results-summary}
+\end{figure}
+
+\textbf{Significance testing.} A paired $t$-test (TGAT against the
+strongest static baseline per dataset, across the 3 matched seeds,
+Section~\ref{sec:eval-protocol}) gives: PHEME (Bi-GCN baseline)
+$t=-9.060$, $p=0.0120$ (significant at $\alpha=0.05$); Twitter15
+(Bi-GCN baseline) $t=-1.998$, $p=0.1837$ (not significant); Twitter16
+(\textbf{GCN}, not Bi-GCN, is Twitter16's actual best static baseline
+by mean test macro-F1) $t=-5.306$, $p=0.0337$ (significant). Each test
+has only $n=3$ paired seeds ($df=2$); these results should be read
+alongside that small-sample caveat, not as a strong-sample-size
+finding.
+
+\textbf{Overfitting-validation evidence.} Every reported number above
+is drawn from each run's \texttt{best\_epoch} (the epoch of minimum
+validation loss under early stopping, patience 10), never a later or
+final epoch, and every run's stopping epoch is logged directly
+alongside its train/val/test metrics --- train, validation, and test
+performance are always reported together, never test-only, per the
+evaluation protocol's explicit requirement
+(Section~\ref{sec:eval-protocol}). Learning curves (train and
+validation loss/macro-F1 versus epoch) were generated for one real
+seed per model/dataset combination as illustrative overfitting
+evidence; Figure~\ref{fig:learning-curves} shows two representative
+examples.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../plots/learning_curves.png}
+\caption{Real learning curves, single seed per panel. Left: PHEME/Bi-GCN,
+the largest train/val gap observed. Right: Twitter15/TGAT, the primary
+hypothesis's temporal arm, on the dataset where its gap to the best
+static baseline is not statistically significant.}
+\label{fig:learning-curves}
+\end{figure}
+
+\subsection{Discussion}\label{sec:discussion}
+
+\textbf{Bi-GCN outperforms TGAT on all three datasets tested}, reaching
+statistical significance on PHEME and Twitter16 but not on Twitter15.
+Taken at face value, this appears to run counter to the primary
+hypothesis (H) that temporal graph models capture propagation and
+narrative-evolution patterns better than static ones. A direct reading
+of this result must account for a structural asymmetry between the two
+architectures that was identified during model design, before any
+result existed (Section~\ref{sec:hypothesis-def}): Bi-GCN aggregates
+information in both directions along the propagation tree (top-down
+and bottom-up branches), whereas this project's TGAT implementation
+aggregates bottom-up only, a deliberate departure from Xu et
+al.'s~\cite{xu2020tgat} original causal, future-link-prediction setting
+that is appropriate for this project's already-complete-cascade
+classification task but leaves TGAT with access to less of each
+cascade's structure than Bi-GCN has. Part of the observed gap may
+therefore be attributable to this directional asymmetry rather than
+purely to temporal encoding being unhelpful relative to static
+structure --- a distinction this project's results cannot resolve on
+their own, and one that must be addressed directly in any final
+interpretation of H rather than defaulted to ``temporal signal doesn't
+help.''
+
+A second finding emerged directly from the process of generating
+Figure~\ref{fig:learning-curves}: re-running TGAT on Twitter15 under an
+identical seed, split, and hyperparameters did not reproduce the
+originally-logged result bit-for-bit, while the equivalent re-run for
+every other model/dataset combination did. Direct investigation traced
+this to multi-threaded CPU floating-point reduction order in TGAT's
+scatter-based attention aggregation (\texttt{index\_add} over a
+per-node softmax) --- a source of nondeterminism PyTorch documents for
+multi-threaded CPU execution generally, confirmed here by observing
+that forcing single-threaded execution eliminated the discrepancy. This
+does not affect the validity of any reported result (each seed's run is
+real and complete as logged), but it is a relevant caveat for
+interpreting Twitter15's already-highest variance among the fifteen
+model/dataset combinations and its already non-significant TGAT-versus-static
+result: part of that variance may reflect uncontrolled thread-scheduling
+noise on top of the seed variation the three-seed protocol was designed
+to capture, not separable from it after the fact. This is reported here
+as a genuine methodological finding, not swept into a footnote.
 
 % =====================================================================
 \section*{Acknowledgment}

@@ -1,0 +1,63 @@
+{
+  "experiment_id": "twitter15__bitgat__seed0",
+  "dataset": "twitter15",
+  "model": "bitgat",
+  "parameters": {
+    "lr": 0.001,
+    "lr_finder_per_lr_results": {
+      "0.1": {
+        "initial_loss": 0.7136937975883484,
+        "final_loss": 0.025962285697460175,
+        "finite": true,
+        "passed": true
+      },
+      "0.01": {
+        "initial_loss": 0.7136937975883484,
+        "final_loss": 0.0,
+        "finite": true,
+        "passed": true
+      },
+      "0.001": {
+        "initial_loss": 0.7136937975883484,
+        "final_loss": 2.2252297640079632e-05,
+        "finite": true,
+        "passed": true
+      }
+    },
+    "regularization": {
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "class_weights": [
+      0.7120000123977661,
+      1.6792452335357666
+    ],
+    "max_epochs": 100,
+    "patience": 10,
+    "batch_size": 32
+  },
+  "random_seed": 0,
+  "metrics": {
+    "train_macro_f1": 0.9569147698179956,
+    "val_macro_f1": 0.8144517893777068,
+    "test_macro_f1": 0.8821428571428571,
+    "test_per_class_f1": {
+      "0": 0.9142857142857143,
+      "1": 0.85
+    },
+    "test_per_class_precision": {
+      "0": 0.8888888888888888,
+      "1": 0.8947368421052632
+    },
+    "test_per_class_recall": {
+      "0": 0.9411764705882353,
+      "1": 0.8095238095238095
+    },
+    "test_auc": 0.9621848739495799
+  },
+  "stopped_epoch": 19,
+  "best_epoch": 9,
+  "runtime_seconds": 16.49423675,
+  "hardware": "CPU",
+  "code_version": "86936e6f2e001194f9e1edaab5d55ff1f726659f"
+}

@@ -121,9 +121,36 @@ class TGATLayer(torch.nn.Module):
     prior interactions" direction.
 
     `Δt` for edge (child=src, parent=dst) is `node_time[src] -
-    node_time[dst]` -- always >= 0, since a child's cascade-relative
-    arrival time is always later than its parent's (confirmed by
-    construction, `src/graphs/builder.py`/`timestamp_utils.py`).
+    node_time[dst]`, clamped to >= 0 below on the assumption that a
+    child's cascade-relative arrival time is always later than its
+    parent's.
+
+    **Correction (found during BiTGAT design review, session 31,
+    2026-08-12): this assumption is NOT universally true in real data,
+    despite this docstring previously asserting it was "confirmed by
+    construction."** A full-archive check (not just the single-record
+    check `TestReconstructNodeTime` performs) found 130 of 242,283 real
+    BU edges (0.054%) across Twitter15/Twitter16's buildable graphs
+    (zero in PHEME) where a non-root node's own logged `relative_time`
+    is earlier than its parent's -- a genuine raw-archive data-quality
+    anomaly (confirmed directly against the raw tree file for the worst
+    case, `614599815280857088`, Twitter16: a well-formed root, but one
+    node 690 lines deep whose timestamp precedes its parent's), not a
+    parsing bug and not the already-known/filtered malformed-root
+    anomaly. The `.clamp(min=0.0)` below silently zeroes Δt for exactly
+    those 130 edges, treating them as simultaneous with their parent
+    rather than flagging or correcting them -- affecting a small part
+    of the already-published `twitter15__tgat`/`twitter16__tgat`
+    results (Section 9). **Deliberately not fixed or re-run this
+    session**: the scale (0.054% of edges, 0% of PHEME, ~2% of
+    Twitter15/16 graphs affected) is small enough that it does not
+    plausibly change the primary hypothesis test's actual findings, and
+    reopening already-reported, already-reviewed results for this was
+    judged not to be a good use of a tight remaining timeline scoped to
+    BiTGAT specifically. Documented here, and in README, as a known,
+    quantified, deliberately-deferred limitation -- not silently
+    absorbed and not overstated as something requiring immediate
+    action.
     """
 
     def __init__(

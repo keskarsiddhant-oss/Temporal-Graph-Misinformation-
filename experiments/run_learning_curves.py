@@ -208,10 +208,24 @@ def plot_history(record: dict) -> Path:
     return path
 
 
+def _history_path_for(dataset: str, model: str) -> Path:
+    return HISTORY_ROOT / f"{dataset}__{model}__seed{SEED}_history.json"
+
+
 def main() -> None:
+    """Resumable (added when BiTGAT's 3 configs were added after the
+    original 15, session 31): skips any config whose history file
+    already exists, so re-running this script for newly-added configs
+    never touches or regenerates the original 15's already-committed,
+    already-referenced artifacts (including twitter15__tgat's
+    deliberately-preserved, documented nondeterminism)."""
     configs = load_configs()
     results = []
     for config in configs:
+        existing = _history_path_for(config["dataset"], config["model"])
+        if existing.exists():
+            print(f"SKIP (already generated): {config['dataset']}/{config['model']}")
+            continue
         record = run_one_learning_curve(config)
         save_history(record)
         plot_path = plot_history(record)

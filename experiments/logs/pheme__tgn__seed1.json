@@ -1,0 +1,63 @@
+{
+  "experiment_id": "pheme__tgn__seed1",
+  "dataset": "pheme",
+  "model": "tgn",
+  "parameters": {
+    "lr": 0.001,
+    "lr_finder_per_lr_results": {
+      "0.1": {
+        "initial_loss": 0.6404834985733032,
+        "final_loss": 7.4505797087454084e-09,
+        "finite": true,
+        "passed": true
+      },
+      "0.01": {
+        "initial_loss": 0.6404834985733032,
+        "final_loss": 0.00041373437852598727,
+        "finite": true,
+        "passed": true
+      },
+      "0.001": {
+        "initial_loss": 0.6404834985733032,
+        "final_loss": 0.009417322464287281,
+        "finite": true,
+        "passed": true
+      }
+    },
+    "regularization": {
+      "dropout": 0.3,
+      "weight_decay": 1e-05
+    },
+    "class_weights": [
+      0.5686274766921997,
+      4.142857074737549
+    ],
+    "max_epochs": 100,
+    "patience": 10,
+    "batch_size": 32
+  },
+  "random_seed": 1,
+  "metrics": {
+    "train_macro_f1": 0.7319693755614785,
+    "val_macro_f1": 0.5244102373356604,
+    "test_macro_f1": 0.3945467742319317,
+    "test_per_class_f1": {
+      "0": 0.7145593869731801,
+      "1": 0.07453416149068323
+    },
+    "test_per_class_precision": {
+      "0": 0.7659137577002053,
+      "1": 0.061224489795918366
+    },
+    "test_per_class_recall": {
+      "0": 0.6696588868940754,
+      "1": 0.09523809523809523
+    },
+    "test_auc": 0.39129691373856545
+  },
+  "stopped_epoch": 12,
+  "best_epoch": 2,
+  "runtime_seconds": 252.83875625000002,
+  "hardware": "CPU",
+  "code_version": "b3150fc9d1a01df18bf495cf2c4af9e25ca79b95"
+}

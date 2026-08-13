@@ -35,6 +35,7 @@ from src.models.graphsage import GraphSAGEModel
 from src.models.text_baseline import TextBaselineModel
 from src.models.tgat import TGATModel
 from src.models.tgat_bidirectional import BiTGATModel
+from src.models.tgn import TGNModel
 from src.training.seeds import set_all_seeds
 from src.training.splits import DatasetSplit
 
@@ -182,7 +183,7 @@ class TestModelRegistryResolution:
     produce identically-shaped output, so a shape-only check would not
     catch a swapped registry entry."""
 
-    def test_all_six_models_resolve_to_the_correct_exact_class(self):
+    def test_all_seven_models_resolve_to_the_correct_exact_class(self):
         expected = {
             "text_baseline": TextBaselineModel,
             "gcn": GCNModel,
@@ -190,6 +191,7 @@ class TestModelRegistryResolution:
             "bigcn": BiGCNModel,
             "tgat": TGATModel,
             "bitgat": BiTGATModel,
+            "tgn": TGNModel,
         }
         assert runner.MODEL_REGISTRY == expected
         for name, cls in expected.items():

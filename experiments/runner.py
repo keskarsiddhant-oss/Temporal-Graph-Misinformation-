@@ -66,6 +66,7 @@ from src.models.graphsage import GraphSAGEModel
 from src.models.text_baseline import TextBaselineModel
 from src.models.tgat import TGATModel
 from src.models.tgat_bidirectional import BiTGATModel
+from src.models.tgn import TGNModel
 from src.training.lr_finder import find_learning_rate
 from src.training.seeds import set_all_seeds
 from src.training.splits import DatasetSplit, stratified_claim_split, stratified_group_split
@@ -82,6 +83,14 @@ MODEL_REGISTRY = {
     # tgat_bidirectional.py's own docstring for the full rationale and
     # the real design-review finding (TD-direction Δt) that shaped it.
     "bitgat": BiTGATModel,
+    # TGN (session 32): full architecture (memory + message function +
+    # GRU updater), same uniform protocol as every other model -- no
+    # exception for its materially higher per-epoch cost (session log,
+    # 2026-08-12). See src/models/tgn.py's own docstring for its
+    # departures from the source paper and the real design-review
+    # finding (message_fn needed raw features, not just memory) found
+    # while testing it.
+    "tgn": TGNModel,
 }
 
 RAW_ROOT = Path("data/raw")

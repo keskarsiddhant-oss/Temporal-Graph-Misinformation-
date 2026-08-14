@@ -61,14 +61,17 @@ LOGS_ROOT = Path("experiments/logs")
 HISTORY_ROOT = LOGS_ROOT / "history"
 PLOTS_ROOT = Path("plots")
 
-MODELS = ["text_baseline", "gcn", "graphsage", "bigcn", "tgat"]
+MODELS = ["text_baseline", "gcn", "graphsage", "bigcn", "tgat", "bitgat", "tgn"]
 MODEL_LABELS = {
     "text_baseline": "Text baseline",
     "gcn": "GCN",
     "graphsage": "GraphSAGE",
     "bigcn": "Bi-GCN",
     "tgat": "TGAT",
+    "bitgat": "BiTGAT",
+    "tgn": "TGN",
 }
+TEMPORAL_MODELS = ["tgat", "bitgat", "tgn"]
 DATASETS = ["pheme", "twitter15", "twitter16"]
 DATASET_LABELS = {"pheme": "PHEME", "twitter15": "Twitter15", "twitter16": "Twitter16"}
 
@@ -88,26 +91,33 @@ def load_real_results() -> dict:
 
 
 def compute_significance(results: dict) -> dict:
-    """{dataset: SignificanceResult} -- TGAT vs. the real best static
-    baseline (by mean test macro-F1) per dataset, recomputed here
-    against the real log data, not copied from README."""
+    """{dataset: {"best_static": name, "vs_static": {model: SignificanceResult},
+    "vs_tgat": {model: SignificanceResult}}} -- every temporal model
+    (TGAT/BiTGAT/TGN) vs. the real best static baseline per dataset, AND
+    every temporal model vs. plain TGAT, all recomputed here against the
+    real log data, never copied from README."""
     static_models = ["text_baseline", "gcn", "graphsage", "bigcn"]
     out = {}
     for dataset in DATASETS:
         means = {m: statistics.mean(results[(dataset, m)].values()) for m in static_models}
         best = max(means, key=means.get)
-        out[dataset] = {
-            "best_static": best,
-            "result": paired_significance_test(results[(dataset, "tgat")], results[(dataset, best)]),
+        vs_static = {
+            m: paired_significance_test(results[(dataset, m)], results[(dataset, best)])
+            for m in TEMPORAL_MODELS
         }
+        vs_tgat = {
+            m: paired_significance_test(results[(dataset, m)], results[(dataset, "tgat")])
+            for m in TEMPORAL_MODELS if m != "tgat"
+        }
+        out[dataset] = {"best_static": best, "vs_static": vs_static, "vs_tgat": vs_tgat}
     return out
 
 
 def plot_results_summary(results: dict, sig: dict) -> Path:
-    fig, ax = plt.subplots(figsize=(9, 5))
+    fig, ax = plt.subplots(figsize=(11, 5.5))
     n_models = len(MODELS)
     n_datasets = len(DATASETS)
-    bar_width = 0.15
+    bar_width = 0.11
     x = range(n_datasets)
     colors = plt.cm.tab10.colors
 
@@ -118,25 +128,68 @@ def plot_results_summary(results: dict, sig: dict) -> Path:
             for d in DATASETS
         ]
         offsets = [xi + (i - n_models / 2) * bar_width + bar_width / 2 for xi in x]
-        bars = ax.bar(
+        ax.bar(
             offsets, means, bar_width, yerr=stds, capsize=3,
             label=MODEL_LABELS[model], color=colors[i % len(colors)],
         )
-        if model == "tgat":
+        if model in TEMPORAL_MODELS:
             for xi, mean, std, dataset in zip(offsets, means, stds, DATASETS):
-                p = sig[dataset]["result"].p_value
+                p = sig[dataset]["vs_static"][model].p_value
                 marker = "*" if p < 0.05 else "n.s."
-                ax.text(xi, mean + std + 0.02, marker, ha="center", fontsize=10, fontweight="bold")
+                ax.text(xi, mean + std + 0.02, marker, ha="center", fontsize=8, fontweight="bold")
 
     ax.set_xticks(list(x))
     ax.set_xticklabels([DATASET_LABELS[d] for d in DATASETS])
     ax.set_ylabel("Test macro-F1 (mean $\\pm$ std, n=3 seeds)")
-    ax.set_ylim(0, 1.05)
-    ax.set_title("Real 45-run results: macro-F1 by model and dataset\n(* = TGAT vs. best static baseline significant at $\\alpha$=0.05)")
-    ax.legend(loc="lower right", fontsize=8, ncol=3)
+    ax.set_ylim(0, 1.08)
+    ax.set_title("Real results, all 7 models: macro-F1 by model and dataset\n(* = temporal model vs. best static baseline significant at $\\alpha$=0.05)")
+    ax.legend(loc="lower center", fontsize=8, ncol=4, bbox_to_anchor=(0.5, -0.22))
     fig.tight_layout()
 
     path = PLOTS_ROOT / "results_summary.png"
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def plot_temporal_comparison(results: dict, sig: dict) -> Path:
+    """A second, dedicated figure focused specifically on the three
+    temporal variants (TGAT/BiTGAT/TGN) against each other and against
+    each dataset's best static baseline -- the comparison the
+    Discussion's attention -> bidirectional-attention -> memory
+    synthesis narrative is actually about, which the all-7-models
+    figure above makes harder to read at a glance."""
+    models = ["tgat", "bitgat", "tgn"]
+    fig, ax = plt.subplots(figsize=(8, 5))
+    n_datasets = len(DATASETS)
+    bar_width = 0.18
+    x = list(range(n_datasets))
+    colors = {"tgat": "#9467bd", "bitgat": "#8c564b", "tgn": "#e377c2", "best_static": "#7f7f7f"}
+
+    for i, model in enumerate(models):
+        means = [statistics.mean(results[(d, model)].values()) for d in DATASETS]
+        stds = [statistics.stdev(results[(d, model)].values()) for d in DATASETS]
+        offsets = [xi + (i - 1.5) * bar_width + bar_width / 2 for xi in x]
+        ax.bar(offsets, means, bar_width, yerr=stds, capsize=3,
+               label=MODEL_LABELS[model], color=colors[model])
+
+    best_static_means = [statistics.mean(results[(d, sig[d]["best_static"])].values()) for d in DATASETS]
+    best_static_stds = [statistics.stdev(results[(d, sig[d]["best_static"])].values()) for d in DATASETS]
+    offsets = [xi + (3 - 1.5) * bar_width + bar_width / 2 for xi in x]
+    ax.bar(offsets, best_static_means, bar_width, yerr=best_static_stds, capsize=3,
+           label="Best static", color=colors["best_static"])
+    for xi, mean, std, dataset in zip(offsets, best_static_means, best_static_stds, DATASETS):
+        ax.text(xi, mean + std + 0.02, sig[dataset]["best_static"].upper(), ha="center", fontsize=7)
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([DATASET_LABELS[d] for d in DATASETS])
+    ax.set_ylabel("Test macro-F1 (mean $\\pm$ std, n=3 seeds)")
+    ax.set_ylim(0, 1.05)
+    ax.set_title("Temporal-model comparison: attention $\\to$ bidirectional attention $\\to$ memory")
+    ax.legend(loc="lower center", fontsize=8, ncol=4, bbox_to_anchor=(0.5, -0.2))
+    fig.tight_layout()
+
+    path = PLOTS_ROOT / "temporal_comparison.png"
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path
@@ -214,14 +267,28 @@ def main() -> None:
     results = load_real_results()
     sig = compute_significance(results)
 
-    print("Real significance results (recomputed from experiments/logs/, TGAT vs. best static):")
+    print("Real mean +/- std, all 7 models x 3 datasets (recomputed from experiments/logs/):")
     for dataset in DATASETS:
-        r = sig[dataset]["result"]
-        print(f"  {dataset}: best_static={sig[dataset]['best_static']}, "
-              f"t={r.statistic:.3f}, p={r.p_value:.4f}, n={r.num_pairs}")
+        for model in MODELS:
+            vals = results[(dataset, model)]
+            print(f"  {dataset}/{model}: mean={statistics.mean(vals.values()):.4f} "
+                  f"std={statistics.stdev(vals.values()):.4f} n={len(vals)}")
+
+    print("\nReal significance results (recomputed from experiments/logs/):")
+    for dataset in DATASETS:
+        best = sig[dataset]["best_static"]
+        print(f"  {dataset}: best_static={best}")
+        for m in TEMPORAL_MODELS:
+            r = sig[dataset]["vs_static"][m]
+            print(f"    {m} vs {best}: t={r.statistic:.3f}, p={r.p_value:.4f}, n={r.num_pairs}")
+        for m in ["bitgat", "tgn"]:
+            r = sig[dataset]["vs_tgat"][m]
+            print(f"    {m} vs tgat: t={r.statistic:.3f}, p={r.p_value:.4f}, n={r.num_pairs}")
 
     p1 = plot_results_summary(results, sig)
     print(f"saved: {p1}")
+    p1b = plot_temporal_comparison(results, sig)
+    print(f"saved: {p1b}")
     p2 = plot_learning_curves()
     print(f"saved: {p2}")
     p3 = plot_pipeline_overview()

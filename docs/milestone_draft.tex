@@ -1,27 +1,12 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+\documentclass[11pt]{IEEEtran}
+\IEEEoverridecommandlockouts
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
-\usepackage{titlesec}
-\usepackage{setspace}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
-
-% ---------------------------------------------------------------------
-% IEEE-style headings in a single-column layout: "I. INTRODUCTION",
-% "A. Subsection", "1) Subsubsection:" -- keeps the same visual "family"
-% as the trimmed conference-format paper without the two-column squeeze
-% a genuinely long, exhaustive supporting document needs to avoid.
-% ---------------------------------------------------------------------
-\titleformat{\section}{\normalfont\large\bfseries\centering}{\Roman{section}.}{0.6em}{\MakeUppercase}
-\titleformat{\subsection}{\normalfont\bfseries}{\Alph{subsection}.}{0.5em}{}
-\titleformat{\subsubsection}[runin]{\normalfont\itshape}{\arabic{subsubsection})}{0.4em}{}[:]
-\titlespacing*{\section}{0pt}{2.2ex plus 1ex minus .2ex}{1.5ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{1.8ex plus 1ex minus .2ex}{1ex plus .2ex}
-\titlespacing*{\subsubsection}{0pt}{1ex plus .5ex minus .2ex}{0.6em}
 
 \begin{document}
 
@@ -44,11 +29,12 @@ Narrative Detection and Evolution Tracking\\
 {\footnotesize Supporting material: complete methodology, dataset engineering record, and results, including three temporal-model variants (TGAT, BiTGAT, TGN)}
 }
 
-\author{Author Name \\
-\textit{Department of Computer Science, University (MSc Data Science)} \\
+\author{\IEEEauthorblockN{Author Name}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{University (MSc Data Science)}\\
 City, Country \\
 email address}
-\date{}
+}
 
 \maketitle
 
@@ -94,9 +80,11 @@ actual, defensible evidence base beneath the trimmed paper's headline
 claims.
 \end{abstract}
 
-\noindent\textbf{Index Terms}---misinformation detection, temporal graph neural networks, rumour
+\begin{IEEEkeywords}
+misinformation detection, temporal graph neural networks, rumour
 cascades, narrative evolution, dataset engineering, graph representation
 learning
+\end{IEEEkeywords}
 
 % =====================================================================
 \section{Introduction}

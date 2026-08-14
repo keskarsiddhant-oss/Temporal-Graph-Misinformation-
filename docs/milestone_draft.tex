@@ -125,10 +125,7 @@ representation; (4) build and analyse temporal interaction graphs;
 (6) evaluate the proposed framework against existing, non-temporal
 approaches.
 
-This document began as a milestone-check draft written after the
-dataset engineering and evaluation-protocol design stages, and is now
-updated with a complete, three-model temporal-architecture
-investigation. Two datasets investigated during dataset engineering,
+Two datasets investigated during dataset engineering,
 MuMiN and UPFD, were subsequently removed from the project's active
 scope before any model was trained: MuMiN for its confirmed lack of
 any per-event timestamp, and UPFD because it was never a primary
@@ -1798,6 +1795,48 @@ Section~\ref{sec:discussion}, hold in a structurally different domain
 claims), is now a well-defined, genuinely additive next step rather
 than a parallel, unscoped addition to an already-incomplete primary
 investigation.
+
+% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+% =====================================================================
+
+This document designed and evaluated a temporal-graph framework for
+misinformation narrative detection, testing whether temporal graph
+models capture propagation and narrative-evolution patterns better
+than static graph models. The investigation covered seven
+architectures, four static and three temporal, across three active
+datasets (PHEME, Twitter15, Twitter16), in 63 real training and
+evaluation runs across three deliberate stages: a primary hypothesis
+test of five essential models, followed by two further temporal
+models, BiTGAT and TGN, built specifically to isolate the confound
+that primary test surfaced.
+
+The result is genuinely mixed rather than a clean confirmation or
+refutation of the primary hypothesis. On PHEME, the static
+bidirectional Bi-GCN architecture outperforms all three temporal
+variants, TGAT, BiTGAT, and TGN alike, and neither bidirectionality
+nor a persistent memory mechanism closes any meaningful part of that
+gap. On Twitter15 and Twitter16, the opposite pattern holds:
+bidirectionality and memory both substantially close the gap to
+Bi-GCN, with TGN statistically tying the strongest static baseline
+on Twitter16. This dataset-dependent split, rather than a single
+architecture family winning uniformly, is this document's central
+finding: whether a temporal mechanism helps depends on properties of
+the dataset that this document's primary evidence does not, by
+itself, resolve (Section~\ref{sec:discussion}).
+
+This document's contribution is therefore not a single headline
+result but the full, honest evidentiary record beneath one: the
+three-stage progression itself, the two genuine architectural bugs
+found and fixed along the way, the real, quantified data-quality
+anomaly identified in the underlying Twitter15/16 archives, and a
+stated account of every limitation bearing on how far these findings
+generalise. Taken together, this project demonstrates that temporal
+graph modelling is not uniformly superior to well-designed static
+alternatives for misinformation narrative detection, and that the
+conditions under which it helps are dataset-dependent rather than
+universal, a more precise and more defensible conclusion than the
+project's original hypothesis anticipated.
 
 % =====================================================================
 \section*{Acknowledgment}

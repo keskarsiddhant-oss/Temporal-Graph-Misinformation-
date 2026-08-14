@@ -46,9 +46,9 @@ This project designs and evaluates a temporal-graph framework for
 misinformation \emph{narrative} detection and \emph{evolution tracking},
 testing the hypothesis that temporal graph models capture propagation
 and narrative-evolution patterns better than static graph models. Four
-social media datasets were investigated during dataset engineering ---
-MuMiN, PHEME, Twitter15, and Twitter16, plus UPFD as a candidate
-secondary, cross-domain check --- but the project's active dataset
+social media datasets were investigated during dataset engineering
+(MuMiN, PHEME, Twitter15, and Twitter16, plus UPFD as a candidate
+secondary, cross-domain check), but the project's active dataset
 scope for model evaluation is PHEME, Twitter15, and Twitter16 only:
 MuMiN was removed after a structural finding that it carries no
 per-event timestamp, so no temporal model can run on it, and UPFD was
@@ -56,8 +56,8 @@ never implemented and was dropped before any model was trained.
 
 This document reports a complete, three-stage temporal-modelling
 investigation, not a single result. The primary hypothesis test (five
-essential models --- a non-graph text baseline, GCN, GraphSAGE, Bi-GCN,
-and TGAT --- across all three active datasets, three seeds each, 45
+essential models: a non-graph text baseline, GCN, GraphSAGE, Bi-GCN,
+and TGAT, across all three active datasets, three seeds each, 45
 real runs) found that Bi-GCN, a static bidirectional architecture,
 outperforms TGAT, this project's bottom-up-only temporal architecture,
 significantly on PHEME and Twitter16. Because that comparison confounds
@@ -65,19 +65,18 @@ directionality with temporal encoding, two further real, fully
 validated models were built and run to isolate the two effects:
 BiTGAT, a bidirectional variant of TGAT (9 further runs), and TGN, a
 memory-based temporal architecture in the style of Rossi et
-al.~\cite{rossi2020tgn} (9 further runs) --- 63 real training/evaluation
+al.~\cite{rossi2020tgn} (9 further runs): 63 real training/evaluation
 runs in total across seven models. The resulting picture is
 genuinely mixed rather than a clean resolution: bidirectionality and
 memory both leave PHEME's gap to Bi-GCN essentially unchanged, while
 both close a substantial part of the gap on Twitter15 and Twitter16,
 with TGN statistically tying the strongest static baseline on Twitter16
-($p=0.94$). This document presents that full progression --- including
-two genuine architectural bugs found and fixed during BiTGAT's and
-TGN's own design and testing, a real, quantified data-quality anomaly
-in the underlying Twitter15/16 archives, and a full, honest account of
-the engineering and validation process behind every number --- as the
-actual, defensible evidence base beneath the trimmed paper's headline
-claims.
+($p=0.94$). This document presents that full progression: two genuine
+architectural bugs found and fixed during BiTGAT's and TGN's own design
+and testing, a real, quantified data-quality anomaly in the underlying
+Twitter15/16 archives, and a full, honest account of the engineering
+and validation process behind every number, as the actual, defensible
+evidence base beneath the trimmed paper's headline claims.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -111,8 +110,8 @@ approaches?} The primary hypothesis under test is that temporal graph
 models capture misinformation propagation and narrative-evolution
 patterns better than static graph models. Dataset unification across
 multiple heterogeneous sources is a supporting methodology step that
-enables this hypothesis to be tested across more than one data source
---- it is explicitly \emph{not} the research contribution itself, and
+enables this hypothesis to be tested across more than one data source.
+It is explicitly \emph{not} the research contribution itself, and
 this document is careful throughout to keep that distinction visible
 rather than letting the (substantial) dataset-engineering effort read
 as the project's main claim.
@@ -131,7 +130,7 @@ dataset engineering and evaluation-protocol design stages, and is now
 updated with a complete, three-model temporal-architecture
 investigation. Two datasets investigated during dataset engineering,
 MuMiN and UPFD, were subsequently removed from the project's active
-scope before any model was trained --- MuMiN for its confirmed lack of
+scope before any model was trained: MuMiN for its confirmed lack of
 any per-event timestamp, and UPFD because it was never a primary
 dataset and its parser was never built (Section~\ref{sec:datasets});
 this scope-narrowing is stated explicitly here rather than left for
@@ -152,14 +151,14 @@ evidence on the primary hypothesis. That evidence was not a clean
 confirmation: the static Bi-GCN architecture outperformed the temporal
 TGAT architecture, significantly on two of three datasets. Rather than
 report that result as a refutation of the hypothesis, this document's
-authoring process identified a genuine confound in that comparison ---
+authoring process identified a genuine confound in that comparison:
 Bi-GCN aggregates information bidirectionally along the propagation
 tree, while this project's TGAT implementation, by a considered and
 documented design choice (Section~\ref{sec:hypothesis-def}), aggregates
 in one direction only. A second model, BiTGAT, was built specifically
 to isolate that confound. Its own results then raised a further
-question --- bidirectionality helped substantially on two datasets but
-not at all on the third --- which motivated building a third,
+question (bidirectionality helped substantially on two datasets but
+not at all on the third), which motivated building a third,
 architecturally distinct temporal model, TGN, using a persistent
 per-node memory mechanism rather than attention, to test whether a
 different kind of temporal mechanism entirely would show the same
@@ -169,7 +168,7 @@ costs incurred along the way, is documented in full in
 Sections~\ref{sec:results-primary}--\ref{sec:future-work}. Every claim
 in this document traces to a decision already made and recorded in the
 project's own running engineering record, and every reported number
-traces to real, executed code --- either a confirmed dataset/parser-
+traces to real, executed code: either a confirmed dataset/parser-
 validation statistic or a real experiment log, never a projected or
 approximate figure.
 
@@ -186,7 +185,7 @@ narrower than a general survey: to identify, for each candidate, both
 its purpose-fit for a cascade-classification task built on this
 project's specific graph representation, and its realistic engineering
 cost given this project's compute constraints (a single free-tier Colab
-session, Section~\ref{sec:eval-protocol}) --- a model that is
+session, Section~\ref{sec:eval-protocol}). A model that is
 architecturally elegant but too expensive to validate properly within
 that constraint was treated as a real cost, not disregarded.
 
@@ -197,7 +196,7 @@ convolution and was selected as the project's static control: its
 \texttt{GCNConv} layer does not consume edge-level temporal features by
 default, which is precisely the correct behaviour for a static
 baseline against which a temporal model is compared, rather than a
-limitation. Its purpose in the essential set is deliberately narrow ---
+limitation. Its purpose in the essential set is deliberately narrow:
 not to be competitive, but to establish what a minimal, temporally-blind
 graph convolution achieves, against which every more sophisticated
 architecture (static or temporal) must show a genuine improvement to
@@ -236,13 +235,13 @@ rather than left implicit in GAT's absence from the essential set below.
 
 \textbf{Bi-GCN}~\cite{bian2020bigcn} runs two parallel GCN branches over
 a propagation tree, one top-down and one bottom-up, and is purpose-built
-for exactly this project's core narrative unit --- it was originally
+for exactly this project's core narrative unit. It was originally
 evaluated on Twitter15 and Twitter16, two of this project's three
 active core datasets. \textbf{The exact accuracy/F1 figures Bian et
 al.\ report for Twitter15/Twitter16 were later confirmed directly from
 the source paper} (Section~\ref{sec:dataset-summary}), and found not to
 be a valid literature-comparability benchmark at this project's actual
-post-filtering scale --- a finding reported in full there rather than
+post-filtering scale, a finding reported in full there rather than
 here, since it depends on real buildable-graph counts not yet
 established at the point in the project this literature review was
 conducted.
@@ -251,7 +250,7 @@ conducted.
 
 \textbf{TGN}~\cite{rossi2020tgn} maintains a per-node memory vector
 updated by a recurrent function on every timestamped event, operating
-on continuous-time event streams rather than discretised snapshots ---
+on continuous-time event streams rather than discretised snapshots,
 architecturally the closest match to ``narrative evolution'' as a
 first-class concept, but with materially higher implementation
 complexity and engineering-timeout risk given this project's compute
@@ -263,7 +262,7 @@ training time, than any other model in this project's essential or
 extended set, and surfaced a genuine architectural bug (its message
 function's initial version, following the source paper's literal
 formulation, proved blind to node content for any node's first
-interaction --- Section~\ref{sec:tgn}) that had to be found and fixed
+interaction, Section~\ref{sec:tgn}) that had to be found and fixed
 before the model's results could be trusted. \textbf{TGAT}~\cite{xu2020tgat}
 instead uses a learnable functional time-encoding of $\Delta t$
 combined with self-attention over temporally-ordered neighbours, with
@@ -330,9 +329,9 @@ shape, and decay of that cascade rather than as semantic drift of the
 claim's content across separate conversations. An \emph{optional
 enrichment layer}, \emph{evolving topic cluster} (semantic
 clustering of narrative instances by embedding similarity), is applied
-only where the underlying data supports it --- concretely, PHEME's full
-conversational text and UPFD's pre-computed content embeddings --- and
-is never required of MuMiN or of Twitter15/Twitter16's reply/retweet
+only where the underlying data supports it: concretely, PHEME's full
+conversational text and UPFD's pre-computed content embeddings. It is
+never required of MuMiN or of Twitter15/Twitter16's reply/retweet
 nodes, which lack native text.
 
 Four alternative core definitions were explicitly considered and
@@ -351,7 +350,7 @@ discourse-act form (support/deny/query dynamics) was rejected because
 the PHEME archive actually acquired for this project was directly
 inspected and confirmed to contain no stance annotations at all,
 despite such annotations appearing in some PHEME-adjacent literature
-(Section~\ref{sec:datasets}) --- adopting a definition dependent on data
+(Section~\ref{sec:datasets}). Adopting a definition dependent on data
 already confirmed absent would be building the project's core unit of
 analysis on a falsified premise, discovered only after the fact if not
 checked directly against the real archive first. \emph{Coordinated
@@ -364,7 +363,7 @@ since MuMiN itself was subsequently excluded. \emph{Evolving topic
 cluster as the core definition} (rather than an optional layer) was
 rejected because it is fundamentally text-dependent and would conflict
 directly with MuMiN's structure-only scope and with Twitter15/16's
-missing reply-level text --- adopting it as the core definition would
+missing reply-level text. Adopting it as the core definition would
 have required either fabricating text for two of the four datasets
 under investigation at the time, or narrowing the project's dataset
 scope before any of the real, substantial dataset-engineering
@@ -384,18 +383,18 @@ label (Section~\ref{sec:label-mapping}) as the primary metric target,
 plus non-label structural/temporal narrative-evolution measures
 (Section~\ref{sec:eval-protocol}).
 
-Three architecture questions --- surfaced during review of an early
+Three architecture questions (surfaced during review of an early
 prototype notebook that demonstrated dataset-schema feasibility but
 whose static graph convolution layer never actually consumed the
 temporal edge feature it computed, and whose parsers assumed symmetric
 text availability across datasets that the confirmed schemas later
-contradicted --- were resolved as direct consequences of the
+contradicted) were resolved as direct consequences of the
 rumour-cascade definition. First, \emph{heterogeneous node/edge typing}:
 the project starts with a simpler per-relation-type representation
 rather than full heterogeneous graph machinery, since the core cascade
 unit uses one dominant propagation relation; escalation to a fully
 heterogeneous representation is deferred unless MuMiN's extra relation
-types prove necessary to retain for a specific analysis --- a
+types prove necessary to retain for a specific analysis, a
 contingency that, with MuMiN's later exclusion from active scope,
 never in fact arose, and the project's models (Section~\ref{sec:results-primary})
 were never implemented with heterogeneous support, an honest
@@ -403,7 +402,7 @@ consequence of that sequencing recorded here rather than silently
 elided. Second, \emph{node features for text-less nodes}: MuMiN nodes
 and Twitter15/16 reply/retweet nodes, which have no native text, are
 given structural or positional features (cascade depth, arrival delay
-from root, degree) rather than a fabricated text placeholder --- a
+from root, degree) rather than a fabricated text placeholder, a
 principled consequence of defining the narrative structurally, though
 this resolution does not extend to the optional topic-cluster
 enrichment layer, where a text-less node must be excluded from
@@ -426,7 +425,7 @@ parent's.
 \subsection{Datasets}\label{sec:datasets}
 
 The project's active dataset scope for model evaluation is three
-datasets --- PHEME, Twitter15, and Twitter16 --- unified not by
+datasets (PHEME, Twitter15, and Twitter16), unified not by
 merging raw data but by mapping each dataset independently into its
 own temporal graph representation against a shared abstract schema,
 since the four datasets investigated during dataset engineering differ
@@ -435,8 +434,8 @@ without either impoverishing the sparser datasets or fabricating
 structure the others do not have. Two further datasets, MuMiN and
 UPFD, were investigated in full during dataset engineering and are
 documented below in complete detail, both for methodological
-transparency and because their investigation --- including the reasons
-each was ultimately excluded --- is itself part of this project's real,
+transparency and because their investigation, including the reasons
+each was ultimately excluded, is itself part of this project's real,
 defensible engineering record, even though neither is used in any of
 this document's reported results. Parsers for the three active
 datasets (plus MuMiN, before its removal) were built one at a time,
@@ -452,11 +451,11 @@ rumour/non-rumour status and, for rumour threads, veracity. The exact
 figshare release used (DOI \texttt{10.6084/m9.figshare.6392078.v1}) was
 downloaded, extracted, and directly inspected. Source tweets and
 reactions are confirmed to be full raw Twitter API v1.1 tweet objects,
-giving PHEME the strongest native text coverage --- and the only
+giving PHEME the strongest native text coverage, and the only
 confirmed \emph{absolute}, wall-clock timestamps (\texttt{created\_at},
 e.g.\ \texttt{"Wed Jan 07 11:06:08 +0000 2015"} on a source tweet and
 \texttt{"Wed Jan 07 11:24:15 +0000 2015"} on a reaction 18 minutes
-later) --- of the three core Twitter-based datasets. No stance
+later), of the three core Twitter-based datasets. No stance
 annotations (support/deny/query/comment) were found anywhere in the
 acquired archive, despite such annotations appearing in some
 PHEME-adjacent literature; this project's dataset does not include
@@ -479,7 +478,7 @@ the acquired archive (thread \texttt{580319983676313601}, from the
 germanwings-crash event) carries an \texttt{is\_rumour} value of
 \texttt{"unclear"} rather than the otherwise-universal
 \texttt{"nonrumour"}, and is handled as excluded from the primary label
-rather than silently folded into either class --- its true status is
+rather than silently folded into either class. Its true status is
 genuinely ambiguous in the source annotation, and mapping it either way
 would have injected unverified label noise into the one metric this
 project's primary hypothesis test depends on.
@@ -493,7 +492,7 @@ project's two-layer label mapping (Section~\ref{sec:label-mapping}),
 698 of 6{,}425 threads (\textbf{10.86\%}) are excluded from the primary
 binary metric as \texttt{unverified} or equivalent, leaving a primary
 binary distribution of 5{,}089 not-misinformation and 638 misinformation
-threads --- a severe, real class imbalance directly addressed in the
+threads, a severe, real class imbalance directly addressed in the
 evaluation protocol (Section~\ref{sec:eval-protocol}). All 105{,}354
 parsed nodes carried real text, confirming PHEME's complete native text
 coverage.
@@ -516,7 +515,7 @@ real number of graphs PHEME actually contributes to training and
 evaluation was materially smaller than the pre-graph-construction
 698-excluded figure above: 1{,}037 of the remaining 5{,}727 threads were
 flagged and excluded for these referential-integrity gaps, leaving
-\textbf{4{,}690 real, buildable graphs} --- an 18\% reduction from the
+\textbf{4{,}690 real, buildable graphs}, an 18\% reduction from the
 label-filtering-only figure, disclosed here explicitly as a correction
 to that earlier, less complete count rather than silently superseding
 it. Salvaging the dangling-parent cases was investigated directly
@@ -524,9 +523,9 @@ before being set aside: unlike the duplicate-root case, a dangling-parent
 gap is structurally salvageable, since the orphaned child has no cycle
 back to a valid root and is therefore an unambiguous local root for its
 own orphaned sub-tree. Of the 1{,}269 orphaned sub-trees this would
-produce, however, 1{,}006 (79\%) are a single isolated node --- a
-zero-edge graph carrying no cascade shape or timing information at all
---- and salvaging the remaining 263 would give a same-underlying-event,
+produce, however, 1{,}006 (79\%) are a single isolated node (a
+zero-edge graph carrying no cascade shape or timing information at
+all), and salvaging the remaining 263 would give a same-underlying-event,
 same-primary-label graph a second, non-independent entry alongside the
 cascade it was originally cut from, directly against the stratified
 splitting and overfitting safeguards this project has committed to
@@ -557,7 +556,7 @@ bug before it could reach the full-archive run: a tweet's \texttt{tid}
 field alone is \emph{not} a unique node identifier within a tree file,
 because retweet edges frequently carry the same \texttt{tid} as the
 cascade root (the tree records \emph{who} retweeted via a \texttt{uid}
-field, not a new tweet identifier per retweet) --- one real fixture
+field, not a new tweet identifier per retweet). One real fixture
 claim has 232 real retweet edges but only nine distinct \texttt{tid}
 values across them. Left unaddressed, this would have silently
 collapsed almost all real retweet-cascade structure into a handful of
@@ -570,7 +569,7 @@ full-archive run, after all small-fixture unit tests already passed: a
 small number of claims' tree files do not root at their own claim
 identifier at all, instead rooted (via a broken self-loop and negative
 relative-time offsets) at a different, otherwise valid claim's tweet
-identifier --- a likely data-assembly artefact of the original 2017
+identifier, a likely data-assembly artefact of the original 2017
 release rather than a parsing defect, since the parser's own logic
 correctly extracts whatever the raw file actually contains. Such claims
 are skipped individually, by name, with a diagnostic warning, rather
@@ -591,7 +590,7 @@ confirmed well-formed in the sense that every non-root node's parent
 exists as an earlier-defined node in the same file. Under the
 project's label mapping, the excluded-\texttt{unverified} rate is
 \textbf{368/1{,}490 = 24.70\%} for Twitter15 and \textbf{197/818 =
-24.08\%} for Twitter16 --- both substantially higher than PHEME's
+24.08\%} for Twitter16, both substantially higher than PHEME's
 10.86\%, a real, dataset-specific difference reported here as a genuine
 finding about these datasets' native annotation composition rather
 than a modelling artefact. Twitter15's primary binary distribution is
@@ -610,13 +609,13 @@ confirmed cyclic (1{,}683 of 1{,}683 Twitter15 components and 759 of
 759 Twitter16 components), meaning no non-arbitrary local root exists
 for any of them, unlike PHEME's dangling-parent case. Salvaging would
 therefore have required inventing a synthetic local root for each
-disconnected component --- reintroducing exactly the same
+disconnected component, reintroducing exactly the same
 comparability ambiguity this project explicitly rejected for MuMiN's
-synthetic claim-root design (Section~\ref{sec:mumin}) --- and was not
+synthetic claim-root design (Section~\ref{sec:mumin}), and was not
 pursued. The real, final buildable-graph counts are \textbf{485} for
 Twitter15 (1{,}105 label-filtered claims, minus 620 flagged for this
 referential-integrity gap) and \textbf{287} for Twitter16 (611 minus
-324) --- reductions of 56\% and 53\% respectively from the
+324), reductions of 56\% and 53\% respectively from the
 label-filtering-only figures, the largest such reductions of the three
 active datasets.
 
@@ -635,7 +634,7 @@ explicitly-labelled estimate at an 80/20 split ratio gives approximately
 respectively). This project's real buildable-graph counts of 485 and
 287 are therefore roughly one-third to two-fifths of Bi-GCN's training
 scale for both datasets, not comparable as an earlier, less rigorously
-checked assessment had held --- a retraction stated plainly here, for
+checked assessment had held, a retraction stated plainly here, for
 both datasets, not only for the smaller of the two. A second,
 independent mismatch was found in the same check: Bi-GCN's own reported
 task is four-class accuracy (non-rumor/false/true/unverified), not this
@@ -648,12 +647,12 @@ citation under any framing: the source paper addresses stance
 classification (Subtask A of that shared task) only, never veracity
 classification, and its own reported macro-F1 figures (0.434 test,
 0.561 development) do not match the 0.736 figure an earlier, informal
-assessment had associated with it --- that figure cannot be sourced to
+assessment had associated with it. That figure cannot be sourced to
 this paper at all. \textbf{The resulting, final position, stated as a
 limitation rather than worked around}: no valid external published
 comparison currently exists for this project's exact experimental
-setup --- binary primary-metric macro-F1, at this project's real
-post-referential-integrity-filtering buildable-graph scale --- on any
+setup (binary primary-metric macro-F1, at this project's real
+post-referential-integrity-filtering buildable-graph scale) on any
 of the three active datasets. This project's results are reported and
 discussed as standing on their own (against its own baselines and
 against each other across the three datasets), not framed as beating or
@@ -677,14 +676,14 @@ follows \texttt{user}; \texttt{user} retweeted \texttt{tweet};
 discusses \texttt{claim}). This corrected two previously assumed
 relation types (an image node and a user-posted-tweet relation) that
 this live exploration found do not exist in the installed package's
-schema at all --- a real correction to a prior, documentation-based
+schema at all, a real correction to a prior, documentation-based
 assumption, made only by inspecting the actual installed package rather
 than trusting secondary description.
 
 This exploration also produced the project's single most consequential
 dataset finding across all four datasets investigated: \textbf{no
 per-tweet or per-reply timestamp exists anywhere in MuMiN's
-non-hydrated data} --- only a single, per-claim \texttt{date} field.
+non-hydrated data}: only a single, per-claim \texttt{date} field.
 MuMiN therefore cannot supply the per-event timing that a temporal
 graph model needs, a structural fact about the dataset rather than a
 data-access inconvenience, and the single finding that ultimately drove
@@ -699,8 +698,8 @@ rather than a data-fidelity fix; a documented consequence is that
 graph-distance-based measures computed across such a claim's combined
 subtrees are not directly comparable to a genuine single-root cascade,
 since distances between nodes in different discussed tweets' subtrees
-route through this synthetic hub --- exactly the comparability issue
-later explicitly avoided when Twitter15/16's disconnected sub-trees
+route through this synthetic hub. This is exactly the comparability
+issue later explicitly avoided when Twitter15/16's disconnected sub-trees
 were considered for a similar synthetic-root salvage and rejected on
 the same grounds (Section~\ref{sec:datasets}). MuMiN's official
 \texttt{train\_mask}/\texttt{val\_mask}/\texttt{test\_mask} split was
@@ -727,14 +726,14 @@ create a second demoted, secondary-role dataset alongside UPFD); and
 approximating temporal signal via the claim-level \texttt{date} field,
 engagement counts, or dataframe row order (rejected as methodologically
 indefensible, since none of these constitute a genuine per-event
-ordering signal in the confirmed schema --- a claim-level date cannot
+ordering signal in the confirmed schema: a claim-level date cannot
 order intra-cascade events, and engagement counts and row order are not
 confirmed temporal signals of any kind). MuMiN's text/image content
 remained out of scope entirely throughout, by deliberate decision
 rather than unresolved access risk: the free, non-hydrated Bristol
 mirror provides full graph structure but no tweet/user text, and
-current X/Twitter API pricing at the time of this investigation ---
-pay-per-use, with no free tier for new developers --- offered no free
+current X/Twitter API pricing at the time of this investigation,
+pay-per-use, with no free tier for new developers, offered no free
 or student-affordable route to hydrate it, a cost this project chose
 not to pay since PHEME and Twitter15/16 already provide free, complete
 text coverage for the datasets that remained in active scope.
@@ -755,8 +754,8 @@ the project's active scope entirely, rather than retained in the
 static-arm-only role described above. The static-arm-only plan was the
 project's decision at the point this dataset's investigation was
 completed; it was not what was ultimately implemented. The broader
-active-scope decision --- narrowing to PHEME, Twitter15, and Twitter16
-only --- was made once it became clear that maintaining MuMiN even in a
+active-scope decision, narrowing to PHEME, Twitter15, and Twitter16
+only, was made once it became clear that maintaining MuMiN even in a
 reduced, static-only role would mean carrying a fourth dataset through
 every subsequent stage of model implementation, training, and
 evaluation for a role that, given MuMiN's confirmed structural
@@ -764,7 +763,7 @@ inapplicability to the project's central temporal hypothesis, would
 never contribute evidence to the actual research question under test.
 MuMiN's parser and its unit tests remain in the project's codebase,
 commented out rather than deleted, and the validation results reported
-above stand as real, completed engineering work --- but no model in
+above stand as real, completed engineering work. But no model in
 this document's results (Section~\ref{sec:results-primary} onward) is
 trained or evaluated on MuMiN, and none of this document's findings
 depend on it.
@@ -776,7 +775,7 @@ graphs from FakeNewsNet's PolitiFact and GossipCop sources, with
 pre-computed node features (profile, spaCy, and BERT-based content
 embeddings) and, notably, a genuine per-retweet-event UNIX timestamp
 via an accompanying ID-to-time mapping, requiring no live text
-hydration and no application or token to access --- structurally, the
+hydration and no application or token to access: structurally, the
 easiest of the four investigated datasets to acquire, and the only one
 offering both pre-computed content features and confirmed per-event
 timing without any hydration cost. UPFD was investigated as a candidate
@@ -811,7 +810,7 @@ the raw archive total, the count excluded under the primary binary
 label mapping (Section~\ref{sec:label-mapping}), and the further count
 flagged and excluded during graph construction for referential-integrity
 gaps (a dangling or duplicate node reference, or a disconnected
-sub-tree, that cannot be resolved into a well-formed cascade tree) ---
+sub-tree, that cannot be resolved into a well-formed cascade tree),
 leaving the final \emph{buildable graph} count each model is actually
 trained and evaluated on. A table rather than a bar chart is used here
 since these are exact counts a reader needs precisely, not an
@@ -875,7 +874,7 @@ mapping rather than either force-collapsing everything to binary
 silently or attempting to preserve a granularity MuMiN could not
 supply. The \textbf{primary layer}, used for the cross-dataset
 comparison that tests the primary hypothesis, is a binary target
-(misinformation versus not) --- the only granularity every dataset
+(misinformation versus not), the only granularity every dataset
 under consideration could genuinely support, since MuMiN was never
 collected at finer resolution. Each dataset's \texttt{true}/\texttt{non-rumor}-type
 values map to ``not misinformation'' and \texttt{false} maps to
@@ -900,7 +899,7 @@ distinction, and a three-way metric would not have been comparable
 across all datasets under consideration at the time this design
 decision was made. This exclusion's real, measured rate is reported per
 dataset in Section~\ref{sec:datasets}: 10.86\% for PHEME, 24.70\% for
-Twitter15, and 24.08\% for Twitter16 --- a real, dataset-specific
+Twitter15, and 24.08\% for Twitter16, a real, dataset-specific
 difference in annotation composition, not an artefact of the mapping
 rule itself, which is applied identically across all three. A
 \textbf{secondary, descriptive layer} retains each dataset's own native
@@ -928,7 +927,7 @@ whether a given architecture is temporal and/or supports heterogeneous
 typing, so a caller can determine applicability without a runtime
 crash); training owns the optimisation loop, class-weighted loss, and
 early stopping; evaluation owns all reported metrics and significance
-testing, and never retrains a model to compute a number --- a
+testing, and never retrains a model to compute a number, a
 deliberate separation, since a training module that could silently
 compute and report its own final numbers would remove the independent
 check a separate evaluation stage provides.
@@ -959,7 +958,7 @@ inverse-frequency class weighting in the training loss (the standard
 ``balanced'' formula, weight$_c$ = $N / (\text{num\_classes} \times
 \text{count}_c)$, computed once per configuration from the training
 split's own label distribution only), not oversampling or
-undersampling --- a real, load-bearing decision, confirmed by real
+undersampling, a real, load-bearing decision, confirmed by real
 results: an early version of this project's experiment pipeline
 omitted this weighting entirely, and PHEME's initially-low scores for
 several static models were found, on direct hand-calculation against
@@ -985,8 +984,8 @@ currently available to this project is valid at its exact experimental
 setup on any active dataset; both candidate figures identified during
 the literature review were checked directly against their source
 papers and retracted or rejected, a finding reported there in full
-rather than repeated here, since the checking process itself --- not
-merely its conclusion --- is part of this document's defensible record.
+rather than repeated here, since the checking process itself, not
+merely its conclusion, is part of this document's defensible record.
 
 \textbf{Experimental design.} Splits are dataset-specific, not pooled.
 Twitter15/16 use claim-level stratified splitting via a standard
@@ -999,7 +998,7 @@ event-specific vocabulary or structure rather than genuinely
 generalisable rumour-cascade signal. Combining this leakage-avoidance
 constraint with stratification (balancing the primary binary label
 proportion across splits) required assigning whole events, not
-individual threads, to each split --- a materially harder combinatorial
+individual threads, to each split, a materially harder combinatorial
 problem than Twitter15/16's per-claim case, since only nine indivisible
 units exist to distribute across three splits while approximately
 matching the full dataset's label proportions. An initial
@@ -1008,7 +1007,7 @@ event-to-split assignments by the resulting split's deviation from the
 target label proportion \emph{after} a candidate event had already been
 tentatively added, which in practice biased the single largest PHEME
 event into the validation or test split on every real run and, on the
-real archive, produced a literally empty training split --- a bug
+real archive, produced a literally empty training split, a bug
 caught directly by a unit test built against the real PHEME archive
 data, not a synthetic case, since a synthetic 9-event toy example would
 have been too small to reveal the specific bias this scoring rule
@@ -1029,7 +1028,7 @@ why it is not fixable, in full. Every essential and extended model is
 trained and evaluated separately on each of the three active datasets,
 consistent with the project's dataset-unification methodology of
 building each dataset into its own temporal graph rather than pooling
-raw data --- concretely, every model applicable to the active scope
+raw data: concretely, every model applicable to the active scope
 runs on all three active datasets; no dataset in the active scope
 lacks the temporal signal a temporal model requires (unlike MuMiN,
 Section~\ref{sec:mumin}, in the scope this project ultimately excluded).
@@ -1046,7 +1045,7 @@ stage, a small discrepancy between this project's own parser count and
 a comparator figure noted rather than silently resolved, later 287
 buildable) was judged smaller but retained, on the strength of direct
 literature precedent from Bi-GCN's own evaluation using a comparable
-raw archive size --- a precedent this project's own subsequent,
+raw archive size, a precedent this project's own subsequent,
 scale-corrected literature check (Section~\ref{sec:datasets})
 ultimately found did not hold at the real, post-referential-integrity
 buildable scale, prompting the explicit lower-confidence reporting
@@ -1055,7 +1054,7 @@ This project adopted stratified sampling for every split as a direct
 methodological response to this scale assessment, since a
 non-stratified split at these dataset sizes risks a materially
 different label balance between train, validation, and test purely by
-chance --- a risk this project judged unacceptable given how directly
+chance, a risk this project judged unacceptable given how directly
 the primary hypothesis test's conclusions depend on comparable label
 distributions across splits.
 
@@ -1076,15 +1075,15 @@ datasets, for the reasons given above. One further, specific,
 non-obvious point in this protocol's implementation is worth stating
 explicitly here rather than left implicit in a code comment: every
 reported train and validation number is drawn from each run's
-\texttt{best\_epoch} --- the epoch of minimum validation loss under
-early stopping --- never from the final recorded epoch, since with
+\texttt{best\_epoch} (the epoch of minimum validation loss under
+early stopping), never from the final recorded epoch, since with
 early stopping's ten-epoch patience window, the last several recorded
 epochs are, by construction, never the epoch actually selected as the
 model's checkpoint. Confirmed directly against a real training run
 during this component's own construction, not merely reasoned about:
 one real smoke-test run's train macro-F1 was 0.4536 at its
-\texttt{best\_epoch}, against 0.9015 at its final recorded epoch ---
-getting this backwards would have silently and substantially
+\texttt{best\_epoch}, against 0.9015 at its final recorded epoch.
+Getting this backwards would have silently and substantially
 misreported every subsequent run's train/validation performance
 without the resulting numbers looking obviously wrong.
 
@@ -1113,9 +1112,9 @@ no per-model exception made for any of the later two models, including
 one (TGN) whose real per-epoch computational cost proved materially
 higher than every other model's (Section~\ref{sec:tgn}). Significance
 testing is scoped to the comparisons that actually matter for the
-project's research question --- each temporal model against the
+project's research question (each temporal model against the
 strongest static baseline per dataset, and each later temporal model
-against the original TGAT architecture per dataset --- via a paired
+against the original TGAT architecture per dataset), via a paired
 $t$-test across the three matched seeds, rather than a full pairwise
 comparison across every model pair and dataset, which would dilute
 statistical and reporting focus on comparisons the underlying research
@@ -1135,7 +1134,7 @@ temporal architectures, BiTGAT and TGN, built and validated after the
 primary hypothesis test's own results raised a question the original
 five could not resolve on their own (Section~\ref{sec:results-primary}
 details this progression). All seven models apply uniformly to all
-three active datasets --- PHEME, Twitter15, and Twitter16 --- with no
+three active datasets (PHEME, Twitter15, and Twitter16), with no
 partial-applicability exception, unlike the MuMiN static-arm-only
 scenario this project ultimately did not carry into its active scope
 (Section~\ref{sec:mumin}). In total, \textbf{63 real training/evaluation
@@ -1151,11 +1150,12 @@ datasets. Figure~\ref{fig:results-summary} presents the same results
 graphically, marking which temporal-model-versus-best-static-baseline
 gaps are statistically significant.
 
-\begin{table}[htbp]
+\begin{table*}[!t]
 \caption{Test macro-F1 (mean $\pm$ std, $n=3$ seeds), all 7 models}
 \label{tab:results}
 \centering
 \small
+\renewcommand{\arraystretch}{0.9}
 \begin{tabular}{lccc}
 \hline
 \textbf{Model} & \textbf{PHEME} & \textbf{Twitter15} & \textbf{Twitter16} \\
@@ -1169,11 +1169,12 @@ BiTGAT        & 0.422 $\pm$ 0.015 & 0.861 $\pm$ 0.022 & 0.845 $\pm$ 0.003 \\
 TGN           & 0.406 $\pm$ 0.010 & 0.846 $\pm$ 0.026 & 0.872 $\pm$ 0.027 \\
 \hline
 \end{tabular}
+\renewcommand{\arraystretch}{1}
 \vspace{2pt}
 
 {\footnotesize Bold: best model per dataset. Twitter15/Twitter16 carry
 an explicit lower-confidence, exploratory caveat (Section~\ref{sec:dataset-summary}).}
-\end{table}
+\end{table*}
 
 \begin{figure}[htbp]
 \centering
@@ -1215,8 +1216,8 @@ is not statistically significant.}
 
 \subsection{From TGAT to BiTGAT: isolating a directional confound}\label{sec:bitgat}
 
-The primary hypothesis test's own result --- Bi-GCN significantly
-outperforming TGAT on PHEME and Twitter16 --- is, at face value, in
+The primary hypothesis test's own result (Bi-GCN significantly
+outperforming TGAT on PHEME and Twitter16) is, at face value, in
 tension with the primary hypothesis (H) that temporal modelling
 improves on static modelling. Before accepting that reading, a
 structural confound identified during TGAT's own design, before any
@@ -1231,8 +1232,8 @@ al.'s TGAT is built for streaming link prediction, where a literal
 causal (parent-only) aggregation direction is required to avoid
 information leakage from a future interaction; this project's task is
 graph classification of an already-complete, fully-observed cascade, a
-setting in kind, not merely degree, different from the source paper's
---- there is no future edge to leak from, since nothing about time
+setting in kind, not merely degree, different from the source paper's.
+There is no future edge to leak from, since nothing about time
 itself is being predicted. Given that, bottom-up aggregation was chosen
 as the direction with genuine multi-neighbour structure in a tree (a
 claim can have many replies; a reply has exactly one parent), the same
@@ -1241,7 +1242,7 @@ as implemented, with access to less of each cascade's structure than
 Bi-GCN has, and part of the observed TGAT-versus-Bi-GCN gap may
 therefore be attributable to this directional asymmetry rather than
 purely to temporal encoding being unhelpful relative to static
-structure --- a distinction the primary hypothesis test's own results
+structure, a distinction the primary hypothesis test's own results
 cannot resolve on their own.
 
 BiTGAT, a bidirectional variant of TGAT, was built specifically to
@@ -1250,7 +1251,7 @@ layer, one operating top-down (over the cascade's edges as originally
 directed) and one bottom-up (over the reversed edge direction, the
 original TGAT's only branch), with separate, independently-learned
 weights per branch and their pooled representations concatenated
-before the final classifier --- mirroring Bi-GCN's own TD-GCN/BU-GCN
+before the final classifier, mirroring Bi-GCN's own TD-GCN/BU-GCN
 split, and its choice of concatenation over summation before the
 classifier, exactly.
 
@@ -1265,7 +1266,7 @@ are reversed, makes this assumption false by construction: a parent's
 own relative time never exceeds its child's, so the top-down branch's
 raw time delta is non-positive for every single edge, and the existing
 non-negative clamp would silently zero every top-down edge's temporal
-signal --- not weak signal, no signal at all. This was caught during
+signal, not weak signal, no signal at all. This was caught during
 the bidirectional layer's design, before any training run, by tracing
 the arithmetic directly rather than assuming an existing, validated
 component would generalise to the new direction. The fix, implemented locally to the new bidirectional
@@ -1278,12 +1279,12 @@ Verifying that this fix was itself correct, rather than simply
 plausible, led to a second, independent, more consequential finding.
 TGAT's original clamp is provably equivalent to an absolute value
 \emph{only if} a child node's relative time never precedes its own
-parent's --- an assumption the original TGAT implementation's own
+parent's, an assumption the original TGAT implementation's own
 documentation had asserted was true ``by construction.'' Checking this
 directly against the complete real archives, rather than trusting that
 assertion, found it is not universally true: 130 of 242{,}283 real
 bottom-up edges (0.054\%) across Twitter15 and Twitter16's buildable
-graphs --- zero in PHEME --- involve a non-root node whose own logged
+graphs (zero in PHEME) involve a non-root node whose own logged
 relative time is earlier than its parent's. This is a genuine raw-archive
 data-quality anomaly, confirmed directly against the raw tree file for
 the single worst case (claim \texttt{614599815280857088}, Twitter16):
@@ -1308,8 +1309,8 @@ in this project carries, a dedicated pair of tests mirroring Bi-GCN's
 own distinguishing-mechanism verification: confirming that reversing
 every edge in a real fixture graph changes the model's output, and,
 more directly, that each branch's pooled representation is
-independently and genuinely wired into the final classifier's input
---- verified by zeroing each branch's contribution in turn and
+independently and genuinely wired into the final classifier's input:
+verified by zeroing each branch's contribution in turn and
 confirming the output changes both times, and by reconstructing the
 expected output independently from each branch's own representation
 and confirming it matches \texttt{forward()}'s actual output exactly.
@@ -1323,10 +1324,10 @@ three seeds each, zero failures, zero collapsed runs) are included in
 Table~\ref{tab:results} and Figure~\ref{fig:results-summary} above. The
 comparison that actually addresses the directional confound is
 BiTGAT's own performance against plain TGAT: on PHEME, $t=-0.735$,
-$p=0.5387$ --- not significant, meaning bidirectionality does not
-measurably help on this dataset. On Twitter15, $t=1.902$, $p=0.1975$
---- a positive-direction but not statistically significant improvement.
-On Twitter16, $t=10.524$, $p=0.0089$ --- a significant improvement, and
+$p=0.5387$, not significant, meaning bidirectionality does not
+measurably help on this dataset. On Twitter15, $t=1.902$, $p=0.1975$,
+a positive-direction but not statistically significant improvement.
+On Twitter16, $t=10.524$, $p=0.0089$, a significant improvement, and
 one materially large enough that Twitter16's original, significant
 TGAT-versus-best-static gap ($p=0.0337$ against GCN) becomes
 non-significant for BiTGAT against the same static baseline
@@ -1342,8 +1343,8 @@ hypothesis test could not have anticipated: bidirectionality helps
 substantially on two of three active datasets but not at all on the
 third, meaning directional asymmetry alone does not explain PHEME's
 resistance to every temporal variant tried so far. To test whether a
-temporal mechanism of a genuinely different kind --- not another
-variation on attention --- would show the same pattern or a different
+temporal mechanism of a genuinely different kind (not another
+variation on attention) would show the same pattern or a different
 one, a third model, TGN, was built as a full, non-reduced-scope
 implementation in the style of Rossi et al.~\cite{rossi2020tgn}: a
 persistent per-node memory vector, updated via a message function and
@@ -1358,23 +1359,23 @@ Applying TGN required a deliberate, explicitly justified departure
 from the source paper's native setting, of the same kind, and stated
 with the same standard, as TGAT's own bottom-up-only departure.
 Rossi et al.'s TGN operates on a single, continuous, live streaming
-graph, where the same node --- a user, typically --- participates in
+graph, where the same node (a user, typically) participates in
 many interactions spread across a long real timeline, and its memory
 accumulates genuine cross-interaction history; that accumulated
 history is the architecture's entire value proposition. This project's
 setting is structurally different: a batch of complete, independent,
 already-observed cascades, where, by this project's own settled
 non-pooling, non-merging dataset design (Section~\ref{sec:datasets}), a
-node has no identity outside its own cascade --- there is no live graph
+node has no identity outside its own cascade. There is no live graph
 for memory to persist across. The adaptation used: memory is
 initialised to zero per graph, never shared or carried across graphs in
 a batch or across the dataset, and each graph's own edges are replayed
 exactly once, in relative-time order, updating memory as events occur;
 final memory, concatenated with each node's raw input feature, is what
 gets pooled and classified. A second, narrower departure is that the
-source paper's optional message \emph{aggregator} --- needed only when
+source paper's optional message \emph{aggregator} (needed only when
 multiple pending messages for the same node must be combined before one
-memory update, as in mini-batched streaming event processing --- is not
+memory update, as in mini-batched streaming event processing) is not
 implemented, since this project's single, strictly-sequential
 chronological replay never leaves more than one message pending per
 node at any update; this is a legitimate simplification the source
@@ -1386,8 +1387,8 @@ result existed rather than discovered only after training: confining
 TGN's memory to a single, small, one-shot-replayed cascade (median
 event counts in the tens across this project's active datasets, not
 the thousands the source paper's own streaming benchmarks use) means
-the architecture's actual selling point --- memory accumulating value
-across many interactions over a long real history --- may contribute
+the architecture's actual selling point (memory accumulating value
+across many interactions over a long real history) may contribute
 little beyond what TGAT and BiTGAT's direct attention-based aggregation
 already capture at this project's scale. This document treats that as
 a real empirical question, not a settled positive assumed in advance;
@@ -1398,16 +1399,16 @@ was found only during implementation, via this project's own testing
 discipline, rather than assumed correct from the architecture's
 resemblance to the published description. Rossi et al.'s literal
 message function builds a message from memory states and edge features
-only, with no raw node feature included --- a reasonable design in the
+only, with no raw node feature included, a reasonable design in the
 source paper's own setting, where, by the time a node's memory is
 actually consulted, it has typically already accumulated real history
 from many prior interactions, so memory itself already carries the
 relevant content signal. Building this project's own distinguishing-
-mechanism test for TGN --- confirming that memory genuinely carries
+mechanism test for TGN (confirming that memory genuinely carries
 state sequentially across events, not merely reacts to each event in
 isolation, by swapping which of two distinguishable children arrives
 first in a small, fully hand-controlled synthetic graph and confirming
-the model's output changes --- surfaced that this assumption does not
+the model's output changes) surfaced that this assumption does not
 hold in this project's setting: most nodes in these cascades
 participate in exactly one event, so their memory is exactly zero at
 the point they would need to inform a neighbour, and a message built
@@ -1416,11 +1417,11 @@ only from memory states therefore carries no information at all about
 directly, not merely inferred: an early version of the model, whose
 message function read only memory states, gave identical output for
 two children with completely different raw features, differing only in
-their arrival order --- direct proof the model was architecturally
+their arrival order: direct proof the model was architecturally
 blind to reply content for first-time interactions, the majority case
-across this project's real, mostly shallow cascades. The fix ---
-including the other node's own raw feature in the message function's
-input, alongside the existing memory states and time encoding --- is an
+across this project's real, mostly shallow cascades. The fix
+(including the other node's own raw feature in the message function's
+input, alongside the existing memory states and time encoding) is an
 explicit, documented deviation from the source paper's literal
 formulation, justified specifically by this project's short-lived,
 mostly-single-interaction memory, unlike the source paper's long-lived
@@ -1429,14 +1430,14 @@ time it is used. The order-sensitivity test's own first draft also
 required a rewrite during this same process: an initial version used
 two \emph{feature-identical} children, which made an order-only swap
 invisible to a model that, correctly, always processes events in true
-chronological order internally regardless of input array order --- a
+chronological order internally regardless of input array order, a
 test-authoring mistake, not a model bug, caught and corrected before
 being trusted, and reported here as part of the same honest account as
 the model bug it was investigating.
 
 TGN's eight-test suite includes two mechanism categories no other
 model in this project's essential or extended set required: order
-sensitivity, described above, and memory isolation --- confirming that
+sensitivity, described above, and memory isolation: confirming that
 a stateful, batched, multi-graph forward pass correctly avoids
 cross-graph memory leakage, verified by running two structurally
 identical graphs together in one batch and confirming each produces
@@ -1444,9 +1445,9 @@ the exact same output as it would running alone, and separately by
 running two genuinely different real graphs together and confirming
 the same property. Both mechanism tests were sanity-checked by
 deliberately reintroducing the specific bug each is designed to catch
---- reverting the raw-feature fix for order sensitivity, and
+(reverting the raw-feature fix for order sensitivity, and
 introducing a deliberately undersized, aliasing memory buffer for
-isolation --- and confirming the correct, specific tests failed as a
+isolation) and confirming the correct, specific tests failed as a
 result, before restoring the fix.
 
 TGN's real computational cost proved to be a genuine, material
@@ -1459,9 +1460,9 @@ count. A pre-flight learning-rate-selection check, run before committing
 to the real full training batch, found this cost to be dataset-dependent
 in a way not previously relevant to any other model in this project:
 Twitter15 and Twitter16's cascades average approximately 300 edges per
-graph, roughly twenty times PHEME's approximately 15 --- confirmed
+graph, roughly twenty times PHEME's approximately 15, confirmed
 directly against the full real training splits, not an artefact of one
-data slice --- making TGN's real per-epoch cost on Twitter15/16
+data slice, making TGN's real per-epoch cost on Twitter15/16
 materially higher than on PHEME or than any other model's cost on any
 dataset. This project made a deliberate decision, given this finding,
 to keep TGN under the exact same uniform training protocol as every
@@ -1496,11 +1497,12 @@ above. Table~\ref{tab:temporal-comparison} and
 Figure~\ref{fig:temporal-comparison} present the full three-way
 temporal comparison directly.
 
-\begin{table}[htbp]
+\begin{table*}[!t]
 \caption{Temporal models vs. TGAT and vs. best static baseline (paired $t$-test, $n=3$)}
 \label{tab:temporal-comparison}
 \centering
 \footnotesize
+\renewcommand{\arraystretch}{0.9}
 \begin{tabular}{lccc}
 \hline
 \textbf{Dataset} & \textbf{Model} & \textbf{vs.\ TGAT} & \textbf{vs.\ best static} \\
@@ -1513,11 +1515,12 @@ Twitter16 & BiTGAT & $t=10.52$, $p=0.0089^{*}$ & $t=-1.33$, $p=0.316$ (gcn) \\
           & TGN    & $t=22.68$, $p=0.0019^{*}$ & $t=-0.08$, $p=0.9412$ (gcn) \\
 \hline
 \end{tabular}
+\renewcommand{\arraystretch}{1}
 \vspace{2pt}
 
 {\footnotesize $^{*}$ significant at $\alpha=0.05$. TGN vs.\ TGAT on
 PHEME is significant in TGN's \emph{disfavour} (TGN performs worse).}
-\end{table}
+\end{table*}
 
 \begin{figure}[htbp]
 \centering
@@ -1551,7 +1554,7 @@ architecture. \textbf{On Twitter15 and Twitter16, by contrast, both
 more sophisticated mechanisms show real, if not always statistically
 significant, improvement over plain TGAT}, and on Twitter16
 specifically, both BiTGAT and TGN close the original, significant
-TGAT-versus-best-static gap entirely --- TGN statistically ties the
+TGAT-versus-best-static gap entirely: TGN statistically ties the
 best static baseline outright ($p=0.9412$).
 
 This pattern is worth stating as an open question this document raises
@@ -1563,19 +1566,19 @@ confirmed topical diversity across nine distinct events
 (Section~\ref{sec:eval-protocol}) and severe primary-label imbalance
 (10.86\% excluded as unverified, and a real, confirmed primary binary
 split of roughly eight-to-one against the misinformation class,
-Section~\ref{sec:datasets}) --- a combination of properties Twitter15/16
+Section~\ref{sec:datasets}), a combination of properties Twitter15/16
 do not share to the same degree, and one that may simply be a harder
 learning problem for \emph{any} model, temporal or static, rather than
 specifically resistant to temporal mechanisms as a class. Consistent
 with this reading, even the strongest static architecture, Bi-GCN,
 achieves only 0.560 mean macro-F1 on PHEME against 0.884 and 0.867 on
-Twitter15 and Twitter16 respectively --- PHEME is the hardest dataset
+Twitter15 and Twitter16 respectively. PHEME is the hardest dataset
 in this project's active scope for every architecture tried, not only
 the temporal ones. A second, structurally different possibility is that
 something genuinely specific to PHEME's breaking-news cascade dynamics
---- perhaps a faster, more chaotic early growth phase, or replies
+(perhaps a faster, more chaotic early growth phase, or replies
 arriving in a less temporally-structured pattern than Twitter15/16's
-more settled, longer-running conversations --- makes the kind of
+more settled, longer-running conversations) makes the kind of
 temporal signal all three variants here are built to exploit
 (chronological order and elapsed time between adjacent events)
 genuinely less informative on PHEME specifically, independent of
@@ -1584,8 +1587,8 @@ document's results cannot adjudicate between these two explanations,
 and does not claim to; distinguishing them would require, at minimum,
 a direct analysis of PHEME's real cascade growth-rate and structural-virality
 measures against Twitter15/16's (the six narrative-evolution measures
-already defined in Section~\ref{sec:eval-protocol} but not yet computed
---- see Section~\ref{sec:future-work}), which this document explicitly
+already defined in Section~\ref{sec:eval-protocol} but not yet computed,
+see Section~\ref{sec:future-work}), which this document explicitly
 flags as the concrete next step this open question motivates, rather
 than speculating further without that evidence.
 
@@ -1606,7 +1609,7 @@ learning-curve generation process, independently, surfaced that
 \texttt{twitter15\_\_tgat}'s results specifically do not reproduce
 bit-for-bit on a fresh re-run under an identical seed, split, and
 hyperparameters, while every other model/dataset combination in this
-project does --- traced directly to multi-threaded CPU floating-point
+project does: traced directly to multi-threaded CPU floating-point
 reduction order in TGAT's scatter-based attention aggregation, a source
 of nondeterminism confirmed by observing that forcing single-threaded
 execution eliminates the discrepancy. Neither finding invalidates any
@@ -1648,7 +1651,7 @@ Section~\ref{sec:future-work}.
 \textbf{PHEME's validation-set diversity.} The event-level, leakage-
 avoiding split required by PHEME's own data structure
 (Section~\ref{sec:eval-protocol}) produces a validation pool drawn from
-a single event (ottawashooting) out of nine confirmed events total ---
+a single event (ottawashooting) out of nine confirmed events total,
 a structural consequence of combining the leakage-avoidance and
 stratification constraints with only nine indivisible units to
 distribute, not a defect in the split algorithm, and not fixable
@@ -1684,7 +1687,7 @@ project made a deliberate decision not to reopen or re-run those
 results in light of this finding, given the small measured scale
 (0.054\% of edges, 0\% of PHEME, present in approximately 2\% of
 Twitter15/16 graphs) relative to the real engineering cost of reopening
-already-reviewed, already-reported results --- a decision this
+already-reviewed, already-reported results, a decision this
 document states as a decision, not a silent omission, so a reader can
 judge for themselves whether the scale reported here changes how much
 weight to place on the affected results.
@@ -1761,11 +1764,11 @@ this document rests on three paired seeds, the single most consequential
 statistical limitation reported in Section~\ref{sec:limitations}. Given
 this project's per-model, per-dataset runtimes are now characterised in
 detail (Sections~\ref{sec:bitgat} and~\ref{sec:tgn}), a targeted
-extension --- for example, five or ten seeds specifically for the
+extension (for example, five or ten seeds specifically for the
 comparisons currently closest to the $\alpha=0.05$ significance
-boundary (Twitter15's BiTGAT-versus-TGAT and TGN-versus-TGAT
+boundary: Twitter15's BiTGAT-versus-TGAT and TGN-versus-TGAT
 comparisons, both currently in the $p\approx0.2$--$0.4$ range with a
-positive-direction point estimate) --- would meaningfully strengthen
+positive-direction point estimate) would meaningfully strengthen
 this document's most statistically uncertain findings without repeating
 the full protocol across every model and dataset.
 
@@ -1788,11 +1791,11 @@ cross-domain generalisation check was well-scoped before being
 deprioritised in favour of completing a rigorous primary hypothesis
 test on the three-dataset core scope. With that primary test, and the
 two further temporal models it motivated, now complete, revisiting
-UPFD --- testing whether this project's findings, including the
+UPFD: testing whether this project's findings, including the
 dataset-dependent temporal-mechanism pattern reported in
 Section~\ref{sec:discussion}, hold in a structurally different domain
 (long-form news-article propagation rather than short-form rumour
-claims) --- is now a well-defined, genuinely additive next step rather
+claims), is now a well-defined, genuinely additive next step rather
 than a parallel, unscoped addition to an already-incomplete primary
 investigation.
 

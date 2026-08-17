@@ -236,7 +236,7 @@ def plot_learning_curves() -> Path:
 
 
 def plot_pipeline_overview() -> Path:
-    stages = ["Datasets\n(PHEME, Twitter15,\nTwitter16)", "Graph\nconstruction", "Models\n(5 essential)", "Training", "Evaluation"]
+    stages = ["Datasets\n(PHEME, Twitter15,\nTwitter16)", "Graph\nconstruction", "Models\n(7: 5 essential\n+ 2 extended)", "Training", "Evaluation"]
     fig, ax = plt.subplots(figsize=(10, 2.2))
     n = len(stages)
     box_w, box_h, gap = 1.6, 0.9, 0.5

@@ -94,6 +94,7 @@ This is a curated summary of the project's most significant real findings and de
 ## Key documents
 
 - [docs/Dissertation_SupportingDocument.pdf](docs/Dissertation_SupportingDocument.pdf) — the 20-page supporting document: the complete methodology, full rejected-alternatives reasoning for every major design decision, the full dataset-engineering record (including MuMiN and UPFD's investigations in full), and the complete results and discussion.
+- [docs/Siddhant_Keskar_PG_Project_Presentation.pdf](docs/Siddhant_Keskar_PG_Project_Presentation.pdf) — the project presentation slides.
 
 ## Testing and validation note
 

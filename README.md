@@ -4,7 +4,7 @@ This project designs and evaluates a temporal-graph framework for misinformation
 
 ## Key finding
 
-The result is genuinely mixed, not a clean confirmation or refutation of the primary hypothesis. On PHEME, the static, bidirectional Bi-GCN architecture significantly outperforms all three temporal variants (TGAT, BiTGAT, TGN), and neither correcting for directionality nor replacing attention with memory closes any meaningful part of that gap. On Twitter15 and Twitter16, the opposite pattern holds: both BiTGAT and TGN substantially close the gap to Bi-GCN, and on Twitter16 specifically, TGN statistically ties the strongest static baseline outright ($p=0.9412$). Whether a temporal mechanism helps depends on properties of the dataset that this project's evidence does not, by itself, resolve. Full results: [docs/paper.tex](docs/paper.tex).
+The result is genuinely mixed, not a clean confirmation or refutation of the primary hypothesis. On PHEME, the static, bidirectional Bi-GCN architecture significantly outperforms all three temporal variants (TGAT, BiTGAT, TGN), and neither correcting for directionality nor replacing attention with memory closes any meaningful part of that gap. On Twitter15 and Twitter16, the opposite pattern holds: both BiTGAT and TGN substantially close the gap to Bi-GCN, and on Twitter16 specifically, TGN statistically ties the strongest static baseline outright ($p=0.9412$). Whether a temporal mechanism helps depends on properties of the dataset that this project's evidence does not, by itself, resolve. Full results: [docs/Dissertation_SupportingDocument.pdf](docs/Dissertation_SupportingDocument.pdf).
 
 ## Files in this submission
 
@@ -13,7 +13,7 @@ The result is genuinely mixed, not a clean confirmation or refutation of the pri
 - `tests/` — the full unit test suite (216 tests).
 - `experiments/configs/` and `experiments/logs/` — every experiment's configuration and its real, complete result (the actual reproducibility record; not regenerated, these are the runs the paper's numbers come from).
 - `scripts/` — smoke tests and the figure-generation script used to build the paper's plots directly from `experiments/logs/`.
-- `docs/paper.tex` — the 8-page submitted paper. `docs/milestone_draft.tex` — the 20-page supporting document with the full engineering and decision record.
+- `docs/Dissertation_SupportingDocument.pdf` — the 20-page supporting document with the full engineering and decision record. (The 8-page paper is submitted separately via QM+, not through this repo.)
 - `plots/` — the real figures used in the paper, generated from the real logs.
 - `requirements.txt` — exact-pinned dependencies.
 
@@ -29,7 +29,7 @@ src/models/      the seven model architectures (text baseline, GCN, GraphSAGE, B
 src/training/    the training loop, learning-rate selection, and stratified/event-level dataset splitting
 src/evaluation/  metrics, significance testing, and result-report aggregation, always on an already-trained checkpoint
 experiments/     one config per (dataset, model); runner.py executes them; logs/ holds every real completed result
-docs/            the 8-page paper (paper.tex) and the 20-page supporting document (milestone_draft.tex)
+docs/            the 20-page supporting document (Dissertation_SupportingDocument.pdf); the 8-page paper is submitted separately via QM+
 tests/           the unit test suite (216 tests) validating every module above against real data fixtures
 scripts/         smoke tests and scripts/generate_paper_figures.py, which builds every plot directly from experiments/logs/
 plots/           the real, current figures referenced by the paper
@@ -72,11 +72,11 @@ Test macro-F1 (mean ± std, $n=3$ seeds), all 7 models, all 3 active datasets:
 | BiTGAT | 0.422 ± 0.015 | 0.861 ± 0.022 | 0.845 ± 0.003 |
 | TGN | 0.406 ± 0.010 | 0.846 ± 0.026 | 0.872 ± 0.027 |
 
-Bold marks the best model per dataset. Full significance testing (paired $t$-test, each temporal model vs. TGAT and vs. best static baseline) is in [docs/paper.tex](docs/paper.tex), Section IV.
+Bold marks the best model per dataset. Full significance testing (paired $t$-test, each temporal model vs. TGAT and vs. best static baseline) is in [docs/Dissertation_SupportingDocument.pdf](docs/Dissertation_SupportingDocument.pdf).
 
 ## Key engineering findings and decisions
 
-This is a curated summary of the project's most significant real findings and decisions. Every item traces to the actual project history; full detail on any item is in [docs/milestone_draft.tex](docs/milestone_draft.tex), the 20-page supporting document.
+This is a curated summary of the project's most significant real findings and decisions. Every item traces to the actual project history; full detail on any item is in [docs/Dissertation_SupportingDocument.pdf](docs/Dissertation_SupportingDocument.pdf), the 20-page supporting document.
 
 - **Missing class-weighting bug.** An early version of the training pipeline omitted inverse-frequency class weighting entirely. PHEME's initially-low scores for several static models were found, on direct hand-calculation against the real training-split imbalance, to match a naive majority-class-only baseline almost exactly, before the correction was made and all affected runs re-executed.
 - **PHEME split-assignment collapse.** An early version of PHEME's event-to-split assignment algorithm scored candidate assignments in a way that biased the single largest event into validation or test on every run, producing a literally empty training split on the real archive. Caught by a unit test built against the real PHEME archive, not a synthetic case; fixed with a largest-deficit-first greedy bin-balancing algorithm.
@@ -93,8 +93,7 @@ This is a curated summary of the project's most significant real findings and de
 
 ## Key documents
 
-- [docs/paper.tex](docs/paper.tex) — the 8-page submitted paper (IEEE conference format).
-- [docs/milestone_draft.tex](docs/milestone_draft.tex) — the 20-page supporting document: the complete methodology, full rejected-alternatives reasoning for every major design decision, the full dataset-engineering record (including MuMiN and UPFD's investigations in full), and the complete results and discussion.
+- [docs/Dissertation_SupportingDocument.pdf](docs/Dissertation_SupportingDocument.pdf) — the 20-page supporting document: the complete methodology, full rejected-alternatives reasoning for every major design decision, the full dataset-engineering record (including MuMiN and UPFD's investigations in full), and the complete results and discussion.
 
 ## Testing and validation note
 
